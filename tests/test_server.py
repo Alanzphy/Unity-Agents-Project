@@ -168,3 +168,82 @@ def test_step_with_missing_field_returns_422(client: TestClient, mission: dict) 
     request = _step(mission["mission_id"])
     del request["drones"][0]["camera"]
     assert client.post("/step", json=request).status_code == 422
+
+
+# --- Demo mode (STUB_DEMO=1) ---------------------------------------------------------------------
+
+
+@pytest.fixture
+def demo(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("STUB_DEMO", "1")
+
+
+def _zone_of(mission: dict, drone_id: str) -> dict:
+    return next(z for z in mission["zones"] if z["drone_id"] == drone_id)
+
+
+def test_demo_is_off_by_default(client: TestClient, mission: dict) -> None:
+    body = client.post("/step", json=_step(mission["mission_id"], tick=5)).json()
+
+    assert body["detections"] == []
+    assert body["events"] == []
+
+
+def test_demo_detection_and_confirm_request(client: TestClient, mission: dict, demo) -> None:
+    body = client.post("/step", json=_step(mission["mission_id"], tick=5)).json()
+
+    zone = _zone_of(mission, "mav-1")
+    ground = [(zone["min"][0] + zone["max"][0]) / 2, 0.0, (zone["min"][2] + zone["max"][2]) / 2]
+    assert body["detections"] == [
+        {
+            "drone_id": "mav-1",
+            "bbox": [312, 140, 380, 300],
+            "confidence": 0.62,
+            "match_score": 0.71,
+            "world_position": ground,
+        }
+    ]
+    assert body["events"] == [{"type": "confirm_request", "from": "mav-1", "position": ground}]
+    assert body["mission"]["status"] == "confirming"
+
+
+def test_demo_votes_from_the_other_drones(client: TestClient, mission: dict, demo) -> None:
+    body = client.post("/step", json=_step(mission["mission_id"], tick=6)).json()
+
+    assert body["events"] == [
+        {"type": "vote", "from": "mav-2", "yes": True, "confidence": 0.81},
+        {"type": "vote", "from": "mav-3", "yes": True, "confidence": 0.81},
+    ]
+    assert body["mission"]["status"] == "confirming"
+
+
+def test_demo_target_confirmed(client: TestClient, mission: dict, demo) -> None:
+    body = client.post("/step", json=_step(mission["mission_id"], tick=7)).json()
+
+    zone = _zone_of(mission, "mav-1")
+    ground = [(zone["min"][0] + zone["max"][0]) / 2, 0.0, (zone["min"][2] + zone["max"][2]) / 2]
+    assert body["events"] == [{"type": "target_confirmed", "position": ground, "votes": 3}]
+    assert body["mission"]["status"] == "found"
+
+
+def test_demo_detecting_drone_rotates_each_cycle(client: TestClient, mission: dict, demo) -> None:
+    body = client.post("/step", json=_step(mission["mission_id"], tick=25)).json()
+
+    assert body["detections"][0]["drone_id"] == "mav-2"
+
+
+def test_demo_coverage_grows_with_time(client: TestClient, mission: dict, demo) -> None:
+    body = client.post("/step", json=_step(mission["mission_id"], tick=0, sim_time=75.0)).json()
+
+    assert body["mission"]["coverage"] == 0.25
+    assert body["events"] == []
+
+
+def test_demo_timeout_sends_everyone_home(client: TestClient, mission: dict, demo) -> None:
+    body = client.post("/step", json=_step(mission["mission_id"], sim_time=300.0)).json()
+
+    assert body["mission"]["status"] == "timeout"
+    assert body["mission"]["coverage"] == 1.0
+    assert body["commands"] == [
+        {"drone_id": d, "type": "return_home"} for d in ("mav-1", "mav-2", "mav-3")
+    ]

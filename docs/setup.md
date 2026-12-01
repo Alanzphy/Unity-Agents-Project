@@ -87,4 +87,10 @@ On a scene/prefab conflict run `git mergetool`.
    try the API without Unity at `http://127.0.0.1:8000/docs`).
 2. Unity: open `unity/`, open the main scene, press Play.
 
+**Demo mode** (to test the Unity side with detections and events before the real model exists):
+`STUB_DEMO=1 uvicorn server:app --reload`. Every 20 ticks one drone, in turn, reports a
+detection at its zone center (tick 5 of the cycle, `confirm_request`), the others vote (tick 6)
+and the target is confirmed (tick 7, `status: found`). `coverage` grows with `sim_time`, and at
+`time_limit` every drone gets `return_home`. On Windows PowerShell: `$env:STUB_DEMO=1` first.
+
 Server tests: `python -m pytest tests` (uses FastAPI's `TestClient`, no Unity needed).

@@ -11,11 +11,18 @@ be built against the real endpoints now.
 - ``POST /step`` is a **stub** until the AgentPy model and ``VisionNode`` are wired in: each
   drone flies to its zone center at its current altitude and hovers there; no detections or
   events yet; ``status`` is ``searching`` until ``time_limit``, then ``timeout``.
+
+Demo mode, to test the Unity side without the real model (``STUB_DEMO=1 uvicorn server:app``):
+every 20 ticks one drone (in turn) reports a detection at its zone center, then the protocol
+plays ``confirm_request`` -> ``vote`` from the others -> ``target_confirmed``; ``coverage`` grows
+with ``sim_time``; at ``time_limit`` every drone gets ``return_home``. Only event types with an
+example in ``docs/api.md`` are emitted.
 """
 
 from __future__ import annotations
 
 import math
+import os
 from typing import Annotated, Any, Literal
 
 from fastapi import FastAPI, HTTPException
@@ -33,6 +40,12 @@ STUB_SPEED = 4.0
 
 STUB_ARRIVAL_RADIUS = 1.0
 """Horizontal distance (m) at which the stub considers a drone arrived and makes it hover."""
+
+DEMO_CYCLE_TICKS = 20
+"""Demo mode: one detection/confirmation sequence every this many ticks (10 s at 0.5 s/tick)."""
+
+DEMO_DETECT_PHASE = 5
+"""Demo mode: tick within the cycle with the detection; votes and confirmation follow."""
 
 
 # --- POST /mission -----------------------------------------------------------------------------
@@ -202,25 +215,73 @@ def step(request: StepRequest) -> StepResponse:
             f"({_state.mission_id!r})",
         )
 
+    demo = _demo_enabled()
     timed_out = request.sim_time >= _state.time_limit
-    commands = [_stub_command(drone, timed_out) for drone in request.drones]
+    detections: list[DetectionOut] = []
+    events: list[dict[str, Any]] = []
+    status: str = "searching"
+
+    if timed_out:
+        status = "timeout"
+        end_command = "return_home" if demo else "hover"
+        commands = [Command(drone_id=drone.id, type=end_command) for drone in request.drones]
+    else:
+        commands = [_stub_command(drone) for drone in request.drones]
+        if demo:
+            detections, events, status = _demo_protocol(request)
+
+    coverage = min(1.0, request.sim_time / _state.time_limit) if demo else 0.0
     return StepResponse(
         tick=request.tick,
         commands=commands,
-        detections=[],
-        events=[],
+        detections=detections,
+        events=events,
         mission=MissionState(
-            status="timeout" if timed_out else "searching",
-            coverage=0.0,
+            status=status,
+            coverage=coverage,
             collisions=sum(drone.collided for drone in request.drones),
         ),
     )
 
 
-def _stub_command(drone: DroneState, timed_out: bool) -> Command:
-    """Fly to the zone center at the current altitude; hover when there or when time is up."""
+def _demo_enabled() -> bool:
+    return os.environ.get("STUB_DEMO") == "1"
+
+
+def _demo_protocol(request: StepRequest) -> tuple[list[DetectionOut], list[dict[str, Any]], str]:
+    """Scripted detection -> confirm_request -> votes -> target_confirmed (demo mode only)."""
+    drone_ids = sorted(drone.id for drone in request.drones if drone.id in _state.zone_centers)
+    cycle, tick_in_cycle = divmod(request.tick, DEMO_CYCLE_TICKS)
+    phase = tick_in_cycle - DEMO_DETECT_PHASE
+    if not drone_ids or phase not in (0, 1, 2):
+        return [], [], "searching"
+
+    detector = drone_ids[cycle % len(drone_ids)]
+    center_x, center_z = _state.zone_centers[detector]
+    target = [center_x, 0.0, center_z]
+    voters = [drone_id for drone_id in drone_ids if drone_id != detector]
+
+    if phase == 0:
+        detection = DetectionOut(
+            drone_id=detector,
+            bbox=[312, 140, 380, 300],
+            confidence=0.62,
+            match_score=0.71,
+            world_position=target,
+        )
+        event = {"type": "confirm_request", "from": detector, "position": target}
+        return [detection], [event], "confirming"
+    if phase == 1:
+        votes = [{"type": "vote", "from": v, "yes": True, "confidence": 0.81} for v in voters]
+        return [], votes, "confirming"
+    confirmed = {"type": "target_confirmed", "position": target, "votes": 1 + len(voters)}
+    return [], [confirmed], "found"
+
+
+def _stub_command(drone: DroneState) -> Command:
+    """Fly to the zone center at the current altitude; hover when there (or without a zone)."""
     center = _state.zone_centers.get(drone.id)
-    if timed_out or center is None:
+    if center is None:
         return Command(drone_id=drone.id, type="hover")
 
     x, y, z = drone.position
