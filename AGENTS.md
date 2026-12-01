@@ -29,6 +29,8 @@ Read `docs/architecture.md` before making cross-component changes.
    `docs/api.md` first and both sides in the same PR. Never invent fields that are not there.
 3. **Decisions are fixed by ADRs** (`docs/decisions/`). Do not change the Unity version, Python
    version (3.12), dependency pins, tick model or vision architecture without a new ADR.
+   If your task needs to contradict an ADR, stop and ask before implementing, or add the new ADR
+   in the same PR. Never ship the deviation with only a note in a README or PR description.
 4. **Dependencies:** edit `requirements.in`, regenerate `requirements.txt` with the command in its
    header. Never `pip install` something and leave it undeclared.
 5. **Never commit:** `unity/Library/`, `Temp/`, `Logs/`, `UserSettings/`, virtualenvs, model
