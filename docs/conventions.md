@@ -60,5 +60,7 @@ Others never edit a scene they don't own: build prefabs and ask the owner to pla
 ## Documentation
 
 - Every cross-component change updates `docs/` in the same PR.
-- A change to a fixed decision needs a new ADR in `docs/decisions/` (next number).
+- A change to a fixed decision needs a new ADR in `docs/decisions/` (next number), in the same
+  PR as the change. If you are unsure whether the deviation is acceptable, ask before
+  implementing it.
 - Diagrams in Mermaid inside Markdown (render on GitHub, diffable).
