@@ -8,5 +8,6 @@ ultralytics
 # HTTP API for Unity (ADR 0007)
 fastapi
 uvicorn[standard]
-# Tests (pytest, run with `python -m pytest vision/tests`)
+# Tests (pytest, run with `python -m pytest`); httpx backs FastAPI's TestClient
 pytest
+httpx
