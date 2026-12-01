@@ -13,6 +13,9 @@ jobs:
   checks:
     name: Lint and format (pre-commit)
     runs-on: ubuntu-latest
+    # Normal runs take < 1 min; a hung runner fails here instead of after 6 h.
+    # retry.yml re-runs it once when that happens.
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-python@v7.1.0
@@ -24,6 +27,7 @@ jobs:
   vision-tests:
     name: Vision tests (pytest, stubbed torch)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-python@v7.1.0
@@ -54,6 +58,7 @@ jobs:
     name: Conventional PR title
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: amannn/action-semantic-pull-request@v6.1.2
         env:
