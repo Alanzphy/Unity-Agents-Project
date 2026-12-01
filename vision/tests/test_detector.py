@@ -35,11 +35,18 @@ class _FakeYOLO:
             raise RuntimeError("model load failed")
         self.boxes: list[_FakeBox] = []
         self.predict_kwargs: dict[str, object] = {}
+        self.predict_calls = 0
+        self.raise_on_predict = False
         _FakeYOLO.instances.append(self)
 
     def predict(self, **kwargs: object) -> list[_FakeResult]:
+        self.predict_calls += 1
         self.predict_kwargs = kwargs
-        return [_FakeResult(self.boxes)]
+        if self.raise_on_predict:
+            raise RuntimeError("inference failed")
+        source = kwargs["source"]
+        count = len(source) if isinstance(source, list) else 1
+        return [_FakeResult(self.boxes) for _ in range(count)]
 
 
 @pytest.fixture
@@ -136,3 +143,22 @@ def test_conf_min_is_forwarded_to_model(detector: YoloDetector) -> None:
     detector.detect(FRAME, "mav-1", conf_min=0.6)
 
     assert detector.model.predict_kwargs["conf"] == 0.6
+
+
+def test_detect_batch_runs_one_inference_for_all_valid_frames(detector: YoloDetector) -> None:
+    frames = {"mav-1": FRAME, "mav-2": None, "mav-3": FRAME}
+
+    detector.detect_batch(frames)  # type: ignore[arg-type]
+
+    assert detector.model.predict_calls == 1
+    source = detector.model.predict_kwargs["source"]
+    assert isinstance(source, list)
+    assert len(source) == 2  # the invalid frame is skipped
+
+
+def test_failed_inference_returns_empty_lists(detector: YoloDetector) -> None:
+    _fake_boxes(detector).append(_FakeBox(0, 0.9, [1.0, 2.0, 3.0, 4.0]))
+    detector.model.raise_on_predict = True
+
+    assert detector.detect(FRAME, "mav-1") == []
+    assert detector.detect_batch({"mav-1": FRAME, "mav-2": FRAME}) == {"mav-1": [], "mav-2": []}
