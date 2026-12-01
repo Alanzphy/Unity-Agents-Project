@@ -31,9 +31,10 @@ def run_size(
 
     :return: ``(device, average_latency_ms, fps, persons_on_first_frame)``.
     """
-    detector = YoloDetector(model_path=model_path, device=device, imgsz=imgsz)
-    if detector.model is None:
-        raise SystemExit(f"ERROR: could not load model {model_path}")
+    try:
+        detector = YoloDetector(model_path=model_path, device=device, imgsz=imgsz)
+    except Exception as error:
+        raise SystemExit(f"ERROR: could not load model {model_path}: {error}") from error
 
     for _ in range(warmup):
         detector.detect(image, "benchmark")

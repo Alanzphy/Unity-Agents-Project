@@ -31,8 +31,10 @@ batch = detector.detect_batch({"mav-1": f1, "mav-2": f2, "mav-3": f3})
 ```
 
 - `frame` is a **BGR** `numpy` array or a path (`str` / `Path`) to an image.
-- Invalid frame (`None`, empty array, missing/unreadable path) or a model that failed to load
-  returns `[]` and logs a warning — it never raises.
+- Invalid frame (`None`, empty array, missing/unreadable path) or a failed inference returns
+  `[]` and logs a warning — a bad frame never stops the simulation.
+- A model that fails to load **raises in the constructor**: it is a configuration error, so it
+  fails at startup instead of returning no detections on every frame.
 - `detect_batch` takes `{mav_id: frame}` and returns `{mav_id: [detections]}`.
 
 ### What the detector returns vs. `docs/api.md`
