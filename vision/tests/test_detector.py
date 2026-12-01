@@ -111,13 +111,12 @@ def test_image_path_is_accepted(detector: YoloDetector, tmp_path: Path) -> None:
     assert len(detector.detect(str(path), "mav-1")) == 1
 
 
-def test_model_load_failure_returns_empty_list(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_model_load_failure_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(yolo_detector, "YOLO", _FakeYOLO)
     _FakeYOLO.raise_on_init = True
-    broken = YoloDetector()
 
-    assert broken.model is None
-    assert broken.detect(FRAME, "mav-1") == []
+    with pytest.raises(RuntimeError, match="model load failed"):
+        YoloDetector()
 
 
 def test_detect_batch_returns_one_entry_per_mav(detector: YoloDetector) -> None:

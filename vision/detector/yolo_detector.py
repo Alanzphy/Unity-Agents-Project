@@ -47,6 +47,8 @@ class YoloDetector:
     :param model_path: path or name of the weights (downloaded automatically if missing).
     :param device: ``"cuda"`` / ``"cpu"``. When omitted, uses CUDA if available, else CPU.
     :param imgsz: inference side length (the benchmark uses it for 320/640/1280).
+    :raises Exception: if the model cannot be loaded. This is a configuration error, so it
+        fails at startup instead of silently returning no detections on every frame.
     """
 
     def __init__(
@@ -57,11 +59,7 @@ class YoloDetector:
     ) -> None:
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self.imgsz = imgsz
-        self.model: YOLO | None = None
-        try:
-            self.model = YOLO(str(model_path))
-        except Exception:
-            logger.exception("Could not load YOLO model from %s", model_path)
+        self.model = YOLO(str(model_path))
 
     def detect(self, frame: FrameInput, mav_id: str, conf_min: float = 0.25) -> list[Detection]:
         """Detect people in a frame.
@@ -71,13 +69,9 @@ class YoloDetector:
         :param conf_min: minimum confidence.
         :return: list of ``{"drone_id", "bbox", "confidence"}`` (docs/api.md).
             ``match_score`` and ``world_position`` are added by VisionNode from the
-            description and the camera pose. An invalid frame or a dead model returns
-            ``[]`` instead of raising.
+            description and the camera pose. An invalid frame or a failed inference
+            returns ``[]`` instead of raising.
         """
-        if self.model is None:
-            logger.warning("YOLO model not loaded; returning no detections")
-            return []
-
         image = self._load_frame(frame)
         if image is None:
             return []
