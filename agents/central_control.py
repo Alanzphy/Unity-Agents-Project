@@ -127,6 +127,7 @@ class CentralControl(ap.Agent):
         self.findings: list[Finding] = []
         self.status = MissionStatus.SEARCHING
         self.outbox: list[Message] = []
+        self.inbox: list[Message] = []
 
     def partition_area(self, n: int) -> list[Bounds]:
         if self.mission is None:
@@ -149,3 +150,35 @@ class CentralControl(ap.Agent):
             for z in self.zones
         ]
         return self.zones
+
+    @property
+    def coverage(self) -> float:
+        """Coverage of the whole area: zone coverages weighted by zone area."""
+        weights = [z.bounds.size.x * z.bounds.size.z for z in self.zones]
+        total = sum(weights)
+        if not total:
+            return 0.0
+        return sum(w * z.coverage for w, z in zip(weights, self.zones, strict=True)) / total
+
+    def step(self, sim_time: float) -> None:
+        """Read MAV status reports and update the mission status."""
+        zones = {z.drone_id: z for z in self.zones}
+        for msg in self.inbox:
+            if msg.content.get("action") == "status" and msg.sender in zones:
+                zones[msg.sender].coverage = msg.content["coverage"]
+        self.inbox = []
+        if self.mission is not None and self.status == MissionStatus.SEARCHING:
+            if sim_time >= self.mission.time_limit:
+                self.status = MissionStatus.TIMEOUT
+            elif self.zones and all(z.coverage >= 1.0 for z in self.zones):
+                self.status = MissionStatus.NOT_FOUND
+            if self.status != MissionStatus.SEARCHING:
+                self.outbox += [
+                    Message(
+                        "inform",
+                        CONTROL_ID,
+                        z.drone_id,
+                        {"action": "mission_end", "status": str(self.status)},
+                    )
+                    for z in self.zones
+                ]

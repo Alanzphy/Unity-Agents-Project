@@ -14,3 +14,20 @@ VERIFY_TIMEOUT = 10.0
 
 SAFE_RADIUS = 3.0
 """Minimum separation between MAVs, in meters."""
+
+PATROL_ALTITUDE = 145.0
+"""World y (m) for patrol. Night forest: ground y 104.5-118.9 in the search area, trees up to
+~20 m tall, so the canopy tops out around y 139."""
+
+PATROL_SPEED = 4.0
+"""Cruise speed (m/s) sent in goto commands."""
+
+SWEEP_SPACING = 10.0
+"""Maximum distance (m) between lawnmower lanes. Conservative: from y 145 the 60 deg camera
+sees a strip of 30 m or more, so neighbor lanes overlap (more views under the canopy)."""
+
+ARRIVAL_RADIUS = 1.5
+"""Distance (m) at which a waypoint counts as reached."""
+
+COVERAGE_CELL = 2.5
+"""Side (m) of the cells used to measure zone coverage."""

@@ -116,7 +116,7 @@ class Zone:
 
 @dataclass(frozen=True)
 class Detection:
-    mav_id: str
+    drone_id: str
     tick: int
     bbox: tuple[int, int, int, int]
     confidence: float

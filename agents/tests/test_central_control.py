@@ -9,7 +9,7 @@ from agents.central_control import (
     parse_priority,
     partition_area,
 )
-from agents.domain import Bounds, Direction, MissionDescription, Vec3
+from agents.domain import Bounds, Direction, Message, MissionDescription, Vec3
 
 AREA = Bounds(Vec3(-50, 0, -50), Vec3(50, 30, 50))
 
@@ -123,3 +123,25 @@ def test_central_control_rejects_duplicate_ids() -> None:
     bad = MissionDescription("x", AREA, ["mav-1", "mav-1"], [Vec3(0, 0, 0), Vec3(1, 0, 1)])
     with pytest.raises(ValueError):
         control.start_mission(bad)
+
+
+def test_central_control_ends_mission_when_all_zones_covered() -> None:
+    control = CentralControl(ap.Model())
+    zones = control.start_mission(_mission())
+    control.outbox = []
+    control.inbox = [
+        Message("inform", z.drone_id, "control", {"action": "status", "coverage": 1.0})
+        for z in zones
+    ]
+    control.step(sim_time=10.0)
+    assert control.status == "not_found"
+    assert control.coverage == pytest.approx(1.0)
+    assert sorted(m.receiver for m in control.outbox) == ["mav-1", "mav-2", "mav-3"]
+    assert all(m.content["action"] == "mission_end" for m in control.outbox)
+
+
+def test_central_control_timeout() -> None:
+    control = CentralControl(ap.Model())
+    control.start_mission(_mission())
+    control.step(sim_time=300.0)
+    assert control.status == "timeout"
