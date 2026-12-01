@@ -78,8 +78,13 @@ On a scene/prefab conflict run `git mergetool`.
 
 ## 5. Run the full simulation (integration)
 
-> Pending: `server.py` and the Unity bridge are not implemented yet.
+> Status: `server.py` is a **skeleton**. `POST /mission` returns real zones; `POST /step` is a
+> stub (each drone flies to its zone center and hovers, no detections yet). Its JSON already
+> follows `docs/api.md`, so the Unity bridge can be built against it. The Unity bridge is not
+> implemented yet.
 
 1. Terminal: activate `.venv`, run `uvicorn server:app --reload` (listens on `127.0.0.1:8000`;
    try the API without Unity at `http://127.0.0.1:8000/docs`).
 2. Unity: open `unity/`, open the main scene, press Play.
+
+Server tests: `python -m pytest tests` (uses FastAPI's `TestClient`, no Unity needed).
