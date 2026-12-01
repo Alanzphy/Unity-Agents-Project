@@ -72,13 +72,32 @@ class YoloDetector:
             description and the camera pose. An invalid frame or a failed inference
             returns ``[]`` instead of raising.
         """
-        image = self._load_frame(frame)
-        if image is None:
-            return []
+        return self.detect_batch({mav_id: frame}, conf_min=conf_min)[str(mav_id)]
+
+    def detect_batch(
+        self, frames_by_mav: Mapping[str, FrameInput], conf_min: float = 0.25
+    ) -> dict[str, list[Detection]]:
+        """Detect people for several drones with one batched inference.
+
+        Invalid frames are skipped (their drone gets ``[]``); the valid ones go to the model
+        in a single ``predict`` call.
+
+        :param frames_by_mav: ``{mav_id: frame}``.
+        :param conf_min: minimum confidence.
+        :return: ``{mav_id: [detections]}``, one entry per drone even when empty.
+        """
+        detections: dict[str, list[Detection]] = {str(mav_id): [] for mav_id in frames_by_mav}
+        images: dict[str, np.ndarray] = {}
+        for mav_id, frame in frames_by_mav.items():
+            image = self._load_frame(frame)
+            if image is not None:
+                images[str(mav_id)] = image
+        if not images:
+            return detections
 
         try:
             results = self.model.predict(
-                source=image,
+                source=list(images.values()),
                 classes=[PERSON_CLASS_ID],
                 conf=conf_min,
                 imgsz=self.imgsz,
@@ -86,46 +105,39 @@ class YoloDetector:
                 verbose=False,
             )
         except Exception:
-            logger.exception("YOLO inference failed for %s", mav_id)
+            logger.exception("YOLO inference failed for %s", ", ".join(images))
+            return detections
+
+        for (mav_id, image), result in zip(images.items(), results, strict=True):
+            detections[mav_id] = self._to_detections(result, image, mav_id)
+        return detections
+
+    @staticmethod
+    def _to_detections(result: object, image: np.ndarray, mav_id: str) -> list[Detection]:
+        """Convert one Ultralytics result into ``Detection`` dicts for one drone."""
+        boxes = getattr(result, "boxes", None)
+        if boxes is None:
             return []
 
         height, width = image.shape[:2]
         detections: list[Detection] = []
-        for result in results:
-            boxes = result.boxes
-            if boxes is None:
+        for box in boxes:
+            if int(box.cls[0]) != PERSON_CLASS_ID:
                 continue
-            for box in boxes:
-                if int(box.cls[0]) != PERSON_CLASS_ID:
-                    continue
-                x1, y1, x2, y2 = (float(v) for v in box.xyxy[0])
-                detections.append(
-                    {
-                        "drone_id": str(mav_id),
-                        "bbox": [
-                            _clamp_px(x1, width),
-                            _clamp_px(y1, height),
-                            _clamp_px(x2, width),
-                            _clamp_px(y2, height),
-                        ],
-                        "confidence": float(box.conf[0]),
-                    }
-                )
+            x1, y1, x2, y2 = (float(v) for v in box.xyxy[0])
+            detections.append(
+                {
+                    "drone_id": mav_id,
+                    "bbox": [
+                        _clamp_px(x1, width),
+                        _clamp_px(y1, height),
+                        _clamp_px(x2, width),
+                        _clamp_px(y2, height),
+                    ],
+                    "confidence": float(box.conf[0]),
+                }
+            )
         return detections
-
-    def detect_batch(
-        self, frames_by_mav: Mapping[str, FrameInput], conf_min: float = 0.25
-    ) -> dict[str, list[Detection]]:
-        """Detect people for several drones in a single call.
-
-        :param frames_by_mav: ``{mav_id: frame}``.
-        :param conf_min: minimum confidence.
-        :return: ``{mav_id: [detections]}``, one entry per drone even when empty.
-        """
-        return {
-            str(mav_id): self.detect(frame, mav_id, conf_min=conf_min)
-            for mav_id, frame in frames_by_mav.items()
-        }
 
     @staticmethod
     def _load_frame(frame: FrameInput) -> np.ndarray | None:
