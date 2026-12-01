@@ -21,10 +21,12 @@
   hook and by CI on the PR title.
 - Small PRs (aim for < 400 changed lines). One topic per PR.
 - No AI attribution lines in commits.
-- Tasks: GitHub Issues + the Project board. Nobody assigns tasks: pick any open issue in your
-  area, or open one for whatever you see missing. **Assign it to yourself before you start**
-  (`gh issue edit <n> --add-assignee @me`) so nobody else picks it up. If an issue is already
-  assigned, talk to that person first.
+- Tasks: GitHub Issues + the Project board. Pick any open issue in your area, or open one for
+  whatever you see missing. **Assign it to yourself before you start**
+  (`gh issue edit <n> --add-assignee @me`) so nobody else picks it up.
+- When a task clearly belongs to someone's area (for example, the Unity bridge to its owner),
+  whoever opens the issue may assign it to that person. If it is not theirs, they reassign it or
+  unassign themselves. If an issue is already assigned, talk to that person first.
 - One issue -> one branch -> one PR; the PR closes it (`Closes #12`).
 
 ## Language
