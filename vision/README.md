@@ -79,7 +79,14 @@ Prints average latency (ms) and FPS per inference size, plus how many persons it
 ```bash
 # from the repo root
 python -m pytest vision/tests -v
+
+# without torch/ultralytics installed (what CI does)
+PYTHONPATH=vision/tests/stubs python -m pytest vision/tests -v
 ```
+
+CI runs the second form: `vision/tests/stubs/` holds tiny stand-ins for `torch` and
+`ultralytics`, so the job installs only numpy, OpenCV and pytest (versions from
+`requirements.txt`) instead of several GB of PyTorch.
 
 Tests use a fake model (no weights, no network); the real end-to-end run is the benchmark above.
 

@@ -21,6 +21,27 @@ jobs:
       - run: pip install pre-commit
       - run: pre-commit run --all-files --show-diff-on-failure --hook-stage pre-commit
 
+  vision-tests:
+    name: Vision tests (pytest, stubbed torch)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version-file: .python-version
+      # Versions come from requirements.txt; torch and ultralytics are stubbed (several GB).
+      - name: Install test dependencies
+        run: |
+          grep -E '^(numpy|pytest|iniconfig|pluggy|packaging|pygments)==' requirements.txt \
+            > "$RUNNER_TEMP/vision-test-reqs.txt"
+          sed -n 's/^opencv-python==/opencv-python-headless==/p' requirements.txt \
+            >> "$RUNNER_TEMP/vision-test-reqs.txt"
+          pip install -r "$RUNNER_TEMP/vision-test-reqs.txt"
+      - name: Run vision tests
+        env:
+          PYTHONPATH: vision/tests/stubs
+        run: python -m pytest vision/tests -v
+
   pr-title:
     name: Conventional PR title
     if: github.event_name == 'pull_request'
