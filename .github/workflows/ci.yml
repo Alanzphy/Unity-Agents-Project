@@ -9,10 +9,14 @@ permissions:
   contents: read
   pull-requests: read
 
+# Every job has timeout-minutes: normal runs take about 1 min, so a hung runner fails in minutes
+# instead of after the 6 h default. When a job is lost or times out, retry.yml re-runs the failed
+# jobs of the run once.
 jobs:
   checks:
     name: Lint and format (pre-commit)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-python@v7.1.0
@@ -24,6 +28,7 @@ jobs:
   vision-tests:
     name: Vision tests (pytest, stubbed torch)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-python@v7.1.0
@@ -54,6 +59,7 @@ jobs:
     name: Conventional PR title
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: amannn/action-semantic-pull-request@v6.1.2
         env:
