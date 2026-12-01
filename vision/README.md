@@ -2,11 +2,10 @@
 
 YOLO person detection. Rules: [AGENTS.md](AGENTS.md).
 
-> **Prototype / deliberate deviation from ADR 0004.** Runtime here uses **Ultralytics +
-> PyTorch only, no OpenVINO**. ADR 0004 and `AGENTS.md` require OpenVINO for production, so this
-> is a prototype: model loading is isolated in the `YoloDetector` constructor (`model_path`,
-> `device`), so switching to an OpenVINO model later does not touch `detect()` or
-> `detect_batch()`. No new ADR was written and none was modified.
+> **Prototype runtime (ADR 0008).** Inference here uses **Ultralytics + PyTorch, no OpenVINO
+> yet**. OpenVINO stays the target runtime: model loading is isolated in the `YoloDetector`
+> constructor (`model_path`, `device`), so switching later does not touch `detect()` or
+> `detect_batch()`.
 
 ## Install
 
@@ -50,7 +49,8 @@ The detector returns only the three fields it can compute:
 `docs/data-model.md` or `docs/class-diagram.md`); only class `0` (`person`) is returned.
 
 `match_score` and `world_position` are **not** returned — the detector gets neither the mission
-description nor the camera pose. **server / Mesa completes them**:
+description nor the camera pose. They belong to **`VisionNode`** in `vision/`
+(`docs/data-model.md`) and come in a later change:
 
 - `match_score`: compare the detection crop against the mission description.
 - `world_position`: ray-cast the bbox bottom-center through the camera pose onto `y = 0`

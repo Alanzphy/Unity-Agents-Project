@@ -1,8 +1,8 @@
 """YOLO person detector (prototype, Ultralytics + PyTorch only).
 
 Returns a subset of the ``detections[]`` object from ``docs/api.md``: only the fields this
-detector can compute. ``match_score`` and ``world_position`` are completed by another layer
-(server / Mesa) using the mission description and the camera pose.
+detector can compute. ``match_score`` and ``world_position`` are completed by ``VisionNode``
+(``docs/data-model.md``) using the mission description and the camera pose.
 """
 
 from __future__ import annotations
@@ -70,7 +70,7 @@ class YoloDetector:
         :param mav_id: drone id, copied into ``drone_id``.
         :param conf_min: minimum confidence.
         :return: list of ``{"drone_id", "bbox", "confidence"}`` (docs/api.md).
-            ``match_score`` and ``world_position`` are added by server/Mesa from the
+            ``match_score`` and ``world_position`` are added by VisionNode from the
             description and the camera pose. An invalid frame or a dead model returns
             ``[]`` instead of raising.
         """
@@ -120,17 +120,17 @@ class YoloDetector:
         return detections
 
     def detect_batch(
-        self, frames_por_mav: Mapping[str, FrameInput], conf_min: float = 0.25
+        self, frames_by_mav: Mapping[str, FrameInput], conf_min: float = 0.25
     ) -> dict[str, list[Detection]]:
         """Detect people for several drones in a single call.
 
-        :param frames_por_mav: ``{mav_id: frame}``.
+        :param frames_by_mav: ``{mav_id: frame}``.
         :param conf_min: minimum confidence.
         :return: ``{mav_id: [detections]}``, one entry per drone even when empty.
         """
         return {
             str(mav_id): self.detect(frame, mav_id, conf_min=conf_min)
-            for mav_id, frame in frames_por_mav.items()
+            for mav_id, frame in frames_by_mav.items()
         }
 
     @staticmethod

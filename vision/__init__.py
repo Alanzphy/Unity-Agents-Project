@@ -1,1 +1,1 @@
-"""Persona package marker for the vision component."""
+"""Package marker for the vision component."""
