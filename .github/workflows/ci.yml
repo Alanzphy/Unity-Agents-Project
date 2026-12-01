@@ -21,6 +21,35 @@ jobs:
       - run: pip install pre-commit
       - run: pre-commit run --all-files --show-diff-on-failure --hook-stage pre-commit
 
+  vision-tests:
+    name: Vision tests (pytest, stubbed torch)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version-file: .python-version
+      # torch and ultralytics are stubbed (several GB); everything else uses the exact pins from
+      # requirements.txt. pytest's own dependencies (iniconfig, pluggy, packaging, pygments) are
+      # listed so they are pinned too, and --no-deps keeps anything unpinned out. OpenCV uses the
+      # headless build at the same version: the tests need no GUI libraries.
+      - name: Install test dependencies
+        run: |
+          set -euo pipefail
+          reqs="$RUNNER_TEMP/vision-test-reqs.txt"
+          grep -E '^(numpy|pytest|iniconfig|pluggy|packaging|pygments)==' requirements.txt > "$reqs" || true
+          sed -n 's/^opencv-python==/opencv-python-headless==/p' requirements.txt >> "$reqs"
+          if [ "$(wc -l < "$reqs")" -ne 7 ]; then
+            echo "::error::Expected 7 pinned test dependencies from requirements.txt, got:"
+            cat "$reqs"
+            exit 1
+          fi
+          pip install --no-deps -r "$reqs"
+      - name: Run vision tests
+        env:
+          PYTHONPATH: vision/tests/stubs
+        run: python -m pytest vision/tests -v
+
   pr-title:
     name: Conventional PR title
     if: github.event_name == 'pull_request'
