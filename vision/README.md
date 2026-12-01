@@ -35,7 +35,8 @@ batch = detector.detect_batch({"mav-1": f1, "mav-2": f2, "mav-3": f3})
   `[]` and logs a warning — a bad frame never stops the simulation.
 - A model that fails to load **raises in the constructor**: it is a configuration error, so it
   fails at startup instead of returning no detections on every frame.
-- `detect_batch` takes `{mav_id: frame}` and returns `{mav_id: [detections]}`.
+- `detect_batch` takes `{mav_id: frame}` and returns `{mav_id: [detections]}`. All valid frames
+  go to the model in **one** batched inference; invalid ones get `[]`.
 
 ### What the detector returns vs. `docs/api.md`
 

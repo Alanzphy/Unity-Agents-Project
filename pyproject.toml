@@ -1,4 +1,4 @@
-# Tooling config only (ruff). Dependencies live in requirements.in / requirements.txt.
+# Tooling config only (ruff, pytest). Dependencies live in requirements.in / requirements.txt.
 [tool.ruff]
 target-version = "py312"
 line-length = 100
@@ -9,3 +9,6 @@ select = ["E", "F", "W", "I", "UP", "B"]
 
 [tool.ruff.format]
 quote-style = "double"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
