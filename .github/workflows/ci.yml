@@ -9,12 +9,13 @@ permissions:
   contents: read
   pull-requests: read
 
+# Every job has timeout-minutes: normal runs take about 1 min, so a hung runner fails in minutes
+# instead of after the 6 h default. When a job is lost or times out, retry.yml re-runs the failed
+# jobs of the run once.
 jobs:
   checks:
     name: Lint and format (pre-commit)
     runs-on: ubuntu-latest
-    # Normal runs take < 1 min; a hung runner fails here instead of after 6 h.
-    # retry.yml re-runs it once when that happens.
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7.0.1
