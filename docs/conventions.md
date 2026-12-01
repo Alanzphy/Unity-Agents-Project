@@ -21,8 +21,11 @@
   hook and by CI on the PR title.
 - Small PRs (aim for < 400 changed lines). One topic per PR.
 - No AI attribution lines in commits.
-- Use GitHub Issues for tasks and the Project board to track them; reference issues in PRs
-  (`Closes #12`).
+- Tasks: GitHub Issues + the Project board. Nobody assigns tasks: pick any open issue in your
+  area, or open one for whatever you see missing. **Assign it to yourself before you start**
+  (`gh issue edit <n> --add-assignee @me`) so nobody else picks it up. If an issue is already
+  assigned, talk to that person first.
+- One issue -> one branch -> one PR; the PR closes it (`Closes #12`).
 
 ## Language
 
