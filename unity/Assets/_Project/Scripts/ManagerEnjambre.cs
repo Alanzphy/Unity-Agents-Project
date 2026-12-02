@@ -11,7 +11,7 @@ namespace MavSwarm.Drones
 {
     public sealed class ManagerEnjambre : MonoBehaviour
     {
-        public enum Fuente { PresentacionLocal, WebSocket }
+        public enum Fuente { PresentacionLocal, WebSocket, Externa }
 
         [Serializable]
         public sealed class Punto
@@ -90,6 +90,7 @@ namespace MavSwarm.Drones
 
         private void OnEnable()
         {
+            if (fuente == Fuente.Externa) return;
             if (UsaWebSocket)
             {
                 cancelacion = new CancellationTokenSource();
@@ -100,6 +101,21 @@ namespace MavSwarm.Drones
             presentacionLocal = true;
             inicio = Time.time;
             AjustarCantidadLocal();
+        }
+
+        public bool PrepararDronesExternos(float altura)
+        {
+            if (fuente != Fuente.Externa || !isActiveAndEnabled) return false;
+            if (DronesActivos > 0) return true;
+
+            int cantidad = Mathf.Clamp(cantidadDrones, 1, 24);
+            for (int i = 0; i < cantidad; i++)
+            {
+                Vector3 posicion = PosicionPresentacion(i, cantidad, 0f);
+                posicion.y = AlturaSuelo(posicion.x, posicion.z) + altura;
+                CrearDron($"mav-{i + 1}", posicion).VueloExterno = true;
+            }
+            return true;
         }
 
         private void AjustarCantidadLocal()
@@ -164,7 +180,7 @@ namespace MavSwarm.Drones
             EstadoEnjambre estado;
             try { estado = JsonUtility.FromJson<EstadoEnjambre>(json); }
             catch (ArgumentException) { return false; }
-            if (estado?.drones == null || presentacionLocal) return false;
+            if (estado?.drones == null || fuente == Fuente.Externa || presentacionLocal) return false;
             bool local = estado.espacio == "local";
             if (!local && !string.IsNullOrEmpty(estado.espacio) && estado.espacio != "mundo") return false;
 
