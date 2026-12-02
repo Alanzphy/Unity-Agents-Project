@@ -73,3 +73,9 @@ def test_following_the_path_covers_the_zone() -> None:
     assert mav.coverage == pytest.approx(1.0)
     assert mav.state == MAVState.IDLE
     assert mav.next_command().type == "hover"
+
+
+def test_patrol_altitude_is_clamped_to_the_zone() -> None:
+    mav = _mav_with_zone()  # ZONE y range is 0..30
+    assert mav.altitude == 30
+    assert all(p.y == 30 for p in mav.waypoints)

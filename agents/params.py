@@ -16,8 +16,8 @@ SAFE_RADIUS = 3.0
 """Minimum separation between MAVs, in meters."""
 
 PATROL_ALTITUDE = 145.0
-"""World y (m) for patrol. Night forest: ground y 104.5-118.9 in the search area, trees up to
-~20 m tall, so the canopy tops out around y 139."""
+"""World y (m) for patrol, clamped to the mission area's y range. Night forest: ground
+y 104.5-118.9 in the search area, trees up to ~20 m tall, so the canopy tops out around y 139."""
 
 PATROL_SPEED = 4.0
 """Cruise speed (m/s) sent in goto commands."""

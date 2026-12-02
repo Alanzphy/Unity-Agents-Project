@@ -58,6 +58,7 @@ class MAV(ap.Agent):
         self.collided = False
         self.state = MAVState.IDLE
         self.zone: Zone | None = None
+        self.altitude = PATROL_ALTITUDE
         self.waypoints: list[Vec3] = []
         self.waypoint_index = 0
         self.visited = np.zeros((0, 0), dtype=bool)
@@ -80,7 +81,9 @@ class MAV(ap.Agent):
 
     def assign_zone(self, zone: Zone) -> None:
         self.zone = zone
-        self.waypoints = plan_lawnmower(zone.bounds, self.position)
+        # stay inside the mission airspace: PATROL_ALTITUDE clamped to the zone's y range
+        self.altitude = min(max(PATROL_ALTITUDE, zone.bounds.min.y), zone.bounds.max.y)
+        self.waypoints = plan_lawnmower(zone.bounds, self.position, self.altitude)
         self.waypoint_index = 0
         cols = max(1, math.ceil(zone.bounds.size.x / COVERAGE_CELL))
         rows = max(1, math.ceil(zone.bounds.size.z / COVERAGE_CELL))
@@ -118,7 +121,7 @@ class MAV(ap.Agent):
 
     def _mark_visited(self) -> None:
         """Mark cells within half a lane spacing of the drone (only while at patrol altitude)."""
-        if self.zone is None or abs(self.position.y - PATROL_ALTITUDE) > ARRIVAL_RADIUS:
+        if self.zone is None or abs(self.position.y - self.altitude) > ARRIVAL_RADIUS:
             return
         b, r = self.zone.bounds, SWEEP_SPACING / 2
         rows, cols = self.visited.shape

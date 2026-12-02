@@ -51,6 +51,11 @@ def client() -> TestClient:
 
 
 @pytest.fixture
+def demo(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("STUB_DEMO", "1")
+
+
+@pytest.fixture
 def mission(client: TestClient) -> dict:
     response = client.post("/mission", json=MISSION)
     assert response.status_code == 200
@@ -118,8 +123,8 @@ def test_step_echoes_tick_and_follows_contract(client: TestClient, mission: dict
         assert set(command) == {"drone_id", "type", "target", "speed"}
 
 
-def test_step_sends_each_drone_to_its_zone_center_at_its_altitude(
-    client: TestClient, mission: dict
+def test_demo_sends_each_drone_to_its_zone_center_at_its_altitude(
+    client: TestClient, mission: dict, demo
 ) -> None:
     body = client.post("/step", json=_step(mission["mission_id"])).json()
 
@@ -130,7 +135,7 @@ def test_step_sends_each_drone_to_its_zone_center_at_its_altitude(
         assert commands[zone["drone_id"]]["target"] == [center_x, 10.0, center_z]
 
 
-def test_drone_at_its_zone_center_hovers(client: TestClient, mission: dict) -> None:
+def test_demo_drone_at_its_zone_center_hovers(client: TestClient, mission: dict, demo) -> None:
     zone = mission["zones"][0]
     center = [(zone["min"][0] + zone["max"][0]) / 2, 10.0, (zone["min"][2] + zone["max"][2]) / 2]
 
@@ -170,12 +175,44 @@ def test_step_with_missing_field_returns_422(client: TestClient, mission: dict) 
     assert client.post("/step", json=request).status_code == 422
 
 
+def test_step_patrols_inside_each_zone(client: TestClient, mission: dict) -> None:
+    body = client.post("/step", json=_step(mission["mission_id"])).json()
+
+    commands = {c["drone_id"]: c for c in body["commands"]}
+    for zone in mission["zones"]:
+        x, y, z = commands[zone["drone_id"]]["target"]
+        assert zone["min"][0] <= x <= zone["max"][0]
+        assert zone["min"][2] <= z <= zone["max"][2]
+        assert y == zone["max"][1]  # PATROL_ALTITUDE (145) clamped to the area (y <= 30)
+
+
+def test_swarm_covers_the_area_and_reports_not_found(client: TestClient, mission: dict) -> None:
+    """Fly the drones like Unity would (speed * tick_interval toward each goto target)."""
+    positions = {d["id"]: d["position"] for d in MISSION["drones"]}
+    dt = MISSION["tick_interval"]
+    coverage = []
+    for tick in range(2000):
+        drones = [_drone(i, p) for i, p in positions.items()]
+        body = client.post(
+            "/step", json=_step(mission["mission_id"], tick=tick, sim_time=tick * dt, drones=drones)
+        ).json()
+        coverage.append(body["mission"]["coverage"])
+        if body["mission"]["status"] != "searching":
+            break
+        for c in body["commands"]:
+            if c["type"] == "goto":
+                pos, target = positions[c["drone_id"]], c["target"]
+                delta = [t - p for t, p in zip(target, pos, strict=True)]
+                dist = sum(d * d for d in delta) ** 0.5
+                k = min(1.0, c["speed"] * dt / dist) if dist else 0.0
+                positions[c["drone_id"]] = [p + d * k for p, d in zip(pos, delta, strict=True)]
+
+    assert body["mission"]["status"] == "not_found"
+    assert coverage[-1] == 1.0 and coverage == sorted(coverage)
+    assert all(c["type"] == "hover" for c in body["commands"])
+
+
 # --- Demo mode (STUB_DEMO=1) ---------------------------------------------------------------------
-
-
-@pytest.fixture
-def demo(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("STUB_DEMO", "1")
 
 
 def _zone_of(mission: dict, drone_id: str) -> dict:
