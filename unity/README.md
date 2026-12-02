@@ -14,9 +14,26 @@ confirmation camera on the primary monitor and 0 returns to the overview.
 The default source is the local demo. Set the drone count on the swarm manager
 on the Enjambre de drones GameObject. The beacon turns green on confirmation.
 
-The optional WebSocket source is an Activity 6 prototype. The team integration
-uses HTTP `POST /mission` and `POST /step` as defined in the [API contract](../docs/api.md). This delivery
-provides the Unity scene and visuals. The HTTP client remains integration work.
+The optional WebSocket source is an Activity 6 prototype.
+
+## AgentPy collision trial
+
+Open the [collision trial scene](Assets/_Project/Experiments/BosqueNocturno_Colisiones.unity)
+and press **Play**. The drones start stationary and move when the AgentPy server
+sends a `goto` command. Unity renders the flight and holds a drone in place if
+it predicts a collision. AgentPy chooses the next waypoint and sends it in a
+new `goto` command.
+
+Unity registers the mission with HTTP `POST /mission` and exchanges drone
+state and movement commands through `POST /step`. See the [API contract](../docs/api.md).
+
+The predicted collision is already available in Unity. Sending the warning
+in `/step` still requires agreeing on a field and updating the Unity client
+and the Python server together. The existing `collided` field reports actual
+contact. Braking and resuming flight on a new command were verified in
+Play Mode with a mock HTTP server. See the [integration notes](Assets/_Project/Experiments/README.txt).
+
+## Project files
 
 `Assets/_Project` contains the scene, scripts, prefabs, terrain and settings.
 `Assets/ThirdParty` contains imported dependencies. The art credits include
