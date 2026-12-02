@@ -22,6 +22,7 @@ namespace MavSwarm.Drones
         public Camera Camara => camara;
         public string Estado => estado;
         public Color ColorEstado { get; private set; }
+        public bool VueloExterno { get; set; }
 
         public void Enfocar(Vector3? punto) => enfoque = punto;
 
@@ -75,7 +76,8 @@ namespace MavSwarm.Drones
                 transform.rotation = Quaternion.Slerp(transform.rotation, rumbo, 1f - Mathf.Exp(-6f * Time.deltaTime));
             }
 
-            transform.position = Vector3.Lerp(transform.position, destino, 1f - Mathf.Exp(-8f * Time.deltaTime));
+            if (!VueloExterno)
+                transform.position = Vector3.Lerp(transform.position, destino, 1f - Mathf.Exp(-8f * Time.deltaTime));
         }
 
         private void LateUpdate()
