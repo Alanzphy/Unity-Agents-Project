@@ -5,6 +5,12 @@ Add `unity/` to Unity Hub and use the editor recorded in
 
 Open `Assets/_Project/Scenes/BosqueNocturno.unity` and press **Play**. The overview
 is on **Game → Display 1**. The first three drones are on Displays 2 through 4.
+With the default three drones, **Display 5** is the fixed confirmation camera.
+It frames the target area and the approaching drone so the beacon color is visible.
+With a different drone count, the confirmation camera uses the next display, up
+to Display 8. When there are more than six drones, use Tab to cycle the shared
+drone display. In a desktop player with only one or two monitors, V toggles the
+confirmation camera on the primary monitor and 0 returns to the overview.
 The default source is the local demo. Set the drone count on the swarm manager
 on the Enjambre de drones GameObject. The beacon turns green on confirmation.
 
