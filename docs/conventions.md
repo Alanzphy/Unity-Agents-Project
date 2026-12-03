@@ -15,6 +15,9 @@
   CI passes; the branch is deleted after merge.
 - Branches: `<area>/<short-topic>` — areas: `unity`, `agents`, `vision`, `api`, `docs`, `ci`, `repo`.
   Example: `vision/openvino-export`.
+- Start every branch from an updated `main` (`git switch main && git pull`, then
+  `git switch -c <area>/<topic>`). Never reuse a branch after its PR is merged: squash creates a new
+  commit on `main`, so the old branch's commits come back as duplicates or conflicts in the next PR.
 - Commits: [Conventional Commits](https://www.conventionalcommits.org/):
   `<type>(<scope>): <summary>` — types `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`,
   `perf`; scope = area. Example: `feat(agents): add zone partition`. Checked by the `commit-msg`
