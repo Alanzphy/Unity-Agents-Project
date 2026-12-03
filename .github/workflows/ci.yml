@@ -55,6 +55,23 @@ jobs:
           PYTHONPATH: vision/tests/stubs
         run: python -m pytest vision/tests -v
 
+  agents-tests:
+    name: Agents and server tests (pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version-file: .python-version
+      # Only what tests/ and agents/tests import (server.py does not load vision, so no torch,
+      # ultralytics or openvino). requirements.txt is the constraints file: every package pip
+      # installs, dependencies included, gets its exact pin.
+      - name: Install test dependencies
+        run: pip install -c requirements.txt agentpy fastapi httpx pytest
+      - name: Run agents and server tests
+        run: python -m pytest tests agents/tests -v
+
   pr-title:
     name: Conventional PR title
     if: github.event_name == 'pull_request'
