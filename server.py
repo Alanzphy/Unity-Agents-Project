@@ -28,6 +28,7 @@ from typing import Annotated, Any, Literal
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, model_validator
 
+from agents.central_control import CONTROL_ID
 from agents.domain import Bounds, MissionDescription
 from agents.domain import Vec3 as DomainVec3
 from agents.model import SwarmModel
@@ -79,6 +80,8 @@ class MissionRequest(BaseModel):
         ids = [drone.id for drone in self.drones]
         if len(set(ids)) != len(ids):
             raise ValueError("drone ids must be unique")
+        if CONTROL_ID in ids:
+            raise ValueError(f"drone id {CONTROL_ID!r} is reserved for CentralControl")
         return self
 
 

@@ -128,6 +128,7 @@ class CentralControl(ap.Agent):
         self.status = MissionStatus.SEARCHING
         self.outbox: list[Message] = []
         self.inbox: list[Message] = []
+        self.finished: set[str] = set()  # MAVs that finished their path
 
     def partition_area(self, n: int) -> list[Bounds]:
         if self.mission is None:
@@ -140,9 +141,12 @@ class CentralControl(ap.Agent):
             raise ValueError("drone_ids and drone_positions must have the same length")
         if len(set(mission.drone_ids)) != len(mission.drone_ids):
             raise ValueError("drone ids must be unique")
+        if CONTROL_ID in mission.drone_ids:
+            raise ValueError(f"{CONTROL_ID!r} is reserved for CentralControl")
         self.mission = mission
         self.status = MissionStatus.SEARCHING
         self.findings = []
+        self.finished = set()
         bounds = self.partition_area(len(mission.drone_ids))
         self.zones = assign_zones(bounds, mission.drone_ids, mission.drone_positions)
         self.outbox = [
@@ -166,11 +170,16 @@ class CentralControl(ap.Agent):
         for msg in self.inbox:
             if msg.content.get("action") == "status" and msg.sender in zones:
                 zones[msg.sender].coverage = msg.content["coverage"]
+                if msg.content.get("done"):
+                    self.finished.add(msg.sender)
         self.inbox = []
         if self.mission is not None and self.status == MissionStatus.SEARCHING:
             if sim_time >= self.mission.time_limit:
                 self.status = MissionStatus.TIMEOUT
-            elif self.zones and all(z.coverage >= 1.0 for z in self.zones):
+            elif self.zones and all(
+                z.coverage >= 1.0 or z.drone_id in self.finished for z in self.zones
+            ):
+                # every zone covered, or its MAV finished its path (some cells stayed blocked)
                 self.status = MissionStatus.NOT_FOUND
             if self.status != MissionStatus.SEARCHING:
                 self.outbox += [

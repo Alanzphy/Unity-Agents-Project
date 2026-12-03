@@ -44,6 +44,8 @@ class SwarmModel(ap.Model):
         """Copy a ``POST /step`` request body (docs/api.md) into the agents."""
         self.tick = state["tick"]
         self.sim_time = state["sim_time"]
+        for mav in self.mavs:
+            mav.sim_time = self.sim_time
         known = {m.drone_id for m in self.mavs}
         for drone in state["drones"]:
             if drone["id"] in known:

@@ -32,9 +32,10 @@ ARRIVAL_RADIUS = 1.5
 COVERAGE_CELL = 2.5
 """Side (m) of the cells used to measure zone coverage."""
 
-STUCK_TICKS = 4
-"""Ticks without moving while patrolling before skipping to the next waypoint (2 s at 0.5 s).
-Unity holds a drone in place when it predicts a collision (collision trial scene)."""
+STUCK_SECONDS = 2.0
+"""Seconds of sim time without moving while patrolling before a waypoint is skipped. Unity holds
+a drone in place when it predicts a collision (collision trial scene). Skipped waypoints are
+retried once at the end of the path."""
 
-STUCK_DISTANCE = 0.05
-"""Movement (m) per tick below which a patrolling drone counts as not moving."""
+STUCK_DISTANCE = 0.2
+"""Distance (m) a drone must move from where it last moved to count as moving."""

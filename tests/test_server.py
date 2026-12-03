@@ -95,9 +95,10 @@ def test_new_mission_gets_a_new_id(client: TestClient, mission: dict) -> None:
             ]
         },
         {"area": {"min": [10, 0, 10], "max": [0, 30, 0]}},
+        {"drones": [{"id": "control", "position": [0, 0, 0]}]},
         {"area": {"min": [0, 0], "max": [1, 1, 1]}},
     ],
-    ids=["no-drones", "duplicate-ids", "min-greater-than-max", "vector-of-two"],
+    ids=["no-drones", "duplicate-ids", "min-greater-than-max", "control-id", "vector-of-two"],
 )
 def test_invalid_mission_returns_422(client: TestClient, change: dict) -> None:
     assert client.post("/mission", json={**MISSION, **change}).status_code == 422

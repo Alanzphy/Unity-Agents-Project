@@ -145,3 +145,20 @@ def test_central_control_timeout() -> None:
     control.start_mission(_mission())
     control.step(sim_time=300.0)
     assert control.status == "timeout"
+
+
+def test_mission_ends_when_every_mav_finished_its_path() -> None:
+    control = CentralControl(ap.Model())
+    zones = control.start_mission(_mission())
+    control.inbox = [
+        Message("inform", z.drone_id, "control", {"action": "status", "coverage": c, "done": True})
+        for z, c in zip(zones, [1.0, 0.8, 1.0], strict=True)
+    ]
+    control.step(sim_time=10.0)
+    assert control.status == "not_found"
+
+
+def test_drone_id_control_is_rejected() -> None:
+    bad = MissionDescription("x", AREA, ["control", "mav-2"], [Vec3(0, 0, 0), Vec3(1, 0, 1)])
+    with pytest.raises(ValueError):
+        CentralControl(ap.Model()).start_mission(bad)
