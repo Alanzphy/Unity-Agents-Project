@@ -175,15 +175,14 @@ def test_step_with_missing_field_returns_422(client: TestClient, mission: dict) 
     assert client.post("/step", json=request).status_code == 422
 
 
-def test_step_patrols_inside_each_zone(client: TestClient, mission: dict) -> None:
+def test_step_climbs_straight_up_to_patrol_altitude(client: TestClient, mission: dict) -> None:
     body = client.post("/step", json=_step(mission["mission_id"])).json()
 
     commands = {c["drone_id"]: c for c in body["commands"]}
-    for zone in mission["zones"]:
-        x, y, z = commands[zone["drone_id"]]["target"]
-        assert zone["min"][0] <= x <= zone["max"][0]
-        assert zone["min"][2] <= z <= zone["max"][2]
-        assert y == zone["max"][1]  # PATROL_ALTITUDE (145) clamped to the area (y <= 30)
+    for drone in MISSION["drones"]:
+        x, _, z = drone["position"]
+        # PATROL_ALTITUDE (145) clamped to the area (y <= 30); no diagonal climb through trees
+        assert commands[drone["id"]]["target"] == [x, 30.0, z]
 
 
 def test_swarm_covers_the_area_and_reports_not_found(client: TestClient, mission: dict) -> None:
@@ -209,6 +208,9 @@ def test_swarm_covers_the_area_and_reports_not_found(client: TestClient, mission
 
     assert body["mission"]["status"] == "not_found"
     assert coverage[-1] == 1.0 and coverage == sorted(coverage)
+    for zone in mission["zones"]:  # patrol stayed inside each zone
+        x, _, z = positions[zone["drone_id"]]
+        assert zone["min"][0] <= x <= zone["max"][0] and zone["min"][2] <= z <= zone["max"][2]
     assert all(c["type"] == "hover" for c in body["commands"])
 
 

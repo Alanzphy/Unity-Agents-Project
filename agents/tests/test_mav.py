@@ -3,7 +3,7 @@ import pytest
 
 from agents.domain import Bounds, MAVState, Message, Vec3, Zone
 from agents.mav import MAV, plan_lawnmower
-from agents.params import PATROL_ALTITUDE, SWEEP_SPACING
+from agents.params import PATROL_ALTITUDE, STUCK_TICKS, SWEEP_SPACING
 
 ZONE = Bounds(Vec3(0, 0, 0), Vec3(40, 30, 20))
 
@@ -79,3 +79,20 @@ def test_patrol_altitude_is_clamped_to_the_zone() -> None:
     mav = _mav_with_zone()  # ZONE y range is 0..30
     assert mav.altitude == 30
     assert all(p.y == 30 for p in mav.waypoints)
+
+
+def test_mav_climbs_straight_up_before_patrolling() -> None:
+    mav = _mav_with_zone()  # starts at y 110, zone altitude 30
+    assert mav.waypoints[0] == Vec3(0, 30, 0)
+    assert mav.waypoints[1:] == plan_lawnmower(ZONE, Vec3(0, 110, 0), 30)
+
+
+def test_stuck_drone_skips_to_next_waypoint() -> None:
+    mav = _mav_with_zone()
+    mav.position = Vec3(0, 30, 0)  # climbed
+    mav.step()
+    assert mav.waypoint_index == 1
+    for _ in range(STUCK_TICKS):  # Unity holds it in place (obstacle ahead)
+        mav.step()
+    assert mav.waypoint_index == 2
+    assert mav.next_command().target == mav.waypoints[2]

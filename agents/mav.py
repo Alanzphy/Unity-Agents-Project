@@ -14,6 +14,8 @@ from agents.params import (
     COVERAGE_CELL,
     PATROL_ALTITUDE,
     PATROL_SPEED,
+    STUCK_DISTANCE,
+    STUCK_TICKS,
     SWEEP_SPACING,
 )
 
@@ -61,6 +63,8 @@ class MAV(ap.Agent):
         self.altitude = PATROL_ALTITUDE
         self.waypoints: list[Vec3] = []
         self.waypoint_index = 0
+        self.last_position: Vec3 | None = None
+        self.still_ticks = 0
         self.visited = np.zeros((0, 0), dtype=bool)
         self.inbox: list[Message] = []
         self.outbox: list[Message] = []
@@ -84,7 +88,12 @@ class MAV(ap.Agent):
         # stay inside the mission airspace: PATROL_ALTITUDE clamped to the zone's y range
         self.altitude = min(max(PATROL_ALTITUDE, zone.bounds.min.y), zone.bounds.max.y)
         self.waypoints = plan_lawnmower(zone.bounds, self.position, self.altitude)
+        if abs(self.position.y - self.altitude) > ARRIVAL_RADIUS:
+            # climb straight up first: a diagonal climb can hit tree trunks
+            climb = Vec3(self.position.x, self.altitude, self.position.z)
+            self.waypoints.insert(0, climb)
         self.waypoint_index = 0
+        self.still_ticks = 0
         cols = max(1, math.ceil(zone.bounds.size.x / COVERAGE_CELL))
         rows = max(1, math.ceil(zone.bounds.size.z / COVERAGE_CELL))
         self.visited = np.zeros((rows, cols), dtype=bool)
@@ -109,15 +118,26 @@ class MAV(ap.Agent):
         self._mark_visited()
         if self.state == MAVState.PATROLLING:
             target = self.waypoints[self.waypoint_index]
-            if self.position.distance_to(target) <= ARRIVAL_RADIUS:
+            if self.position.distance_to(target) <= ARRIVAL_RADIUS or self._is_stuck():
                 self.waypoint_index += 1
+                self.still_ticks = 0
                 if self.waypoint_index == len(self.waypoints):
                     self.state = MAVState.IDLE  # zone done; CentralControl decides what's next
+        self.last_position = self.position
         self.outbox.append(
             Message(
                 "inform", self.drone_id, CONTROL_ID, {"action": "status", "coverage": self.coverage}
             )
         )
+
+    def _is_stuck(self) -> bool:
+        """True after STUCK_TICKS ticks without moving (Unity holds drones facing an obstacle)."""
+        moved = (
+            self.last_position is None
+            or self.position.distance_to(self.last_position) > STUCK_DISTANCE
+        )
+        self.still_ticks = 0 if moved else self.still_ticks + 1
+        return self.still_ticks >= STUCK_TICKS
 
     def _mark_visited(self) -> None:
         """Mark cells within half a lane spacing of the drone (only while at patrol altitude)."""
