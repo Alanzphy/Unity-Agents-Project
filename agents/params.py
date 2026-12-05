@@ -16,8 +16,8 @@ SAFE_RADIUS = 3.0
 """Minimum separation between MAVs, in meters."""
 
 PATROL_ALTITUDE = 145.0
-"""World y (m) for patrol. Night forest: ground y 104.5-118.9 in the search area, trees up to
-~20 m tall, so the canopy tops out around y 139."""
+"""World y (m) for patrol, clamped to the mission area's y range. Night forest: ground
+y 104.5-118.9 in the search area, trees up to ~20 m tall, so the canopy tops out around y 139."""
 
 PATROL_SPEED = 4.0
 """Cruise speed (m/s) sent in goto commands."""
@@ -31,3 +31,11 @@ ARRIVAL_RADIUS = 1.5
 
 COVERAGE_CELL = 2.5
 """Side (m) of the cells used to measure zone coverage."""
+
+STUCK_SECONDS = 2.0
+"""Seconds of sim time without moving while patrolling before a waypoint is skipped. Unity holds
+a drone in place when it predicts a collision (collision trial scene). Skipped waypoints are
+retried once at the end of the path."""
+
+STUCK_DISTANCE = 0.2
+"""Distance (m) a drone must move from where it last moved to count as moving."""

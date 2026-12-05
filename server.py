@@ -4,18 +4,18 @@ Run from the repo root:
 
     uvicorn server:app --reload        # http://127.0.0.1:8000, try it at /docs
 
-Status: **skeleton**. The request/response models mirror ``docs/api.md`` so the Unity bridge can
-be built against the real endpoints now.
+- ``POST /mission`` creates the AgentPy ``SwarmModel`` (``agents/``): zone partition and
+  assignment, one MAV agent per drone.
+- ``POST /step`` runs exactly one ``model.sim_step()`` per Unity tick (ADR 0003): each drone
+  patrols its zone (lawnmower at ``PATROL_ALTITUDE``); ``coverage`` and ``status``
+  (``searching``, ``timeout``, ``not_found``) come from the model. No detections or events yet:
+  ``VisionNode`` and the consensus protocol are wired in later.
 
-- ``POST /mission`` is real: zones come from ``agents.central_control`` (partition + assignment).
-- ``POST /step`` is a **stub** until the AgentPy model and ``VisionNode`` are wired in: each
-  drone flies to its zone center at its current altitude and hovers there; no detections or
-  events yet; ``status`` is ``searching`` until ``time_limit``, then ``timeout``.
-
-Demo mode, to test the Unity side without the real model (``STUB_DEMO=1 uvicorn server:app``):
-every 20 ticks one drone (in turn) reports a detection at its zone center, then the protocol
-plays ``confirm_request`` -> ``vote`` from the others -> ``target_confirmed``; ``coverage`` grows
-with ``sim_time``; at ``time_limit`` every drone gets ``return_home``. Only event types with an
+Demo mode, to test the Unity side without vision (``STUB_DEMO=1 uvicorn server:app``): the
+scripted stub instead of the model. Each drone flies to its zone center and hovers; every
+20 ticks one drone (in turn) reports a detection at its zone center, then the protocol plays
+``confirm_request`` -> ``vote`` from the others -> ``target_confirmed``; ``coverage`` grows with
+``sim_time``; at ``time_limit`` every drone gets ``return_home``. Only event types with an
 example in ``docs/api.md`` are emitted.
 """
 
@@ -28,9 +28,10 @@ from typing import Annotated, Any, Literal
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, model_validator
 
-from agents.central_control import assign_zones, parse_priority, partition_area
-from agents.domain import Bounds
+from agents.central_control import CONTROL_ID
+from agents.domain import Bounds, MissionDescription
 from agents.domain import Vec3 as DomainVec3
+from agents.model import SwarmModel
 
 Vec3 = Annotated[list[float], Field(min_length=3, max_length=3)]
 Quaternion = Annotated[list[float], Field(min_length=4, max_length=4)]
@@ -79,6 +80,8 @@ class MissionRequest(BaseModel):
         ids = [drone.id for drone in self.drones]
         if len(set(ids)) != len(ids):
             raise ValueError("drone ids must be unique")
+        if CONTROL_ID in ids:
+            raise ValueError(f"drone id {CONTROL_ID!r} is reserved for CentralControl")
         return self
 
 
@@ -162,6 +165,7 @@ class _State:
         self.mission_id: str | None = None
         self.time_limit = 0.0
         self.zone_centers: dict[str, tuple[float, float]] = {}
+        self.model: SwarmModel | None = None
 
 
 _state = _State()
@@ -178,17 +182,23 @@ app = FastAPI(title="MAV swarm API", description="Contract: docs/api.md")
 
 @app.post("/mission", response_model=MissionResponse)
 def start_mission(request: MissionRequest) -> MissionResponse:
-    area = Bounds.from_lists(request.area.min, request.area.max)
-    bounds = partition_area(area, len(request.drones), parse_priority(request.description))
-    zones = assign_zones(
-        bounds,
-        [drone.id for drone in request.drones],
-        [DomainVec3.from_list(drone.position) for drone in request.drones],
+    drone_ids = [drone.id for drone in request.drones]
+    mission = MissionDescription(
+        description=request.description,
+        area=Bounds.from_lists(request.area.min, request.area.max),
+        drone_ids=drone_ids,
+        drone_positions=[DomainVec3.from_list(drone.position) for drone in request.drones],
+        tick_interval=request.tick_interval,
+        time_limit=request.time_limit,
     )
+    model = SwarmModel({"drone_ids": drone_ids})
+    model.sim_setup()  # never model.run(): Unity drives the steps (ADR 0003)
+    zones = model.start_mission(mission)
 
     _state.missions_started += 1
     _state.mission_id = f"m-{_state.missions_started:03d}"
     _state.time_limit = request.time_limit
+    _state.model = model
     _state.zone_centers = {
         zone.drone_id: (zone.bounds.center.x, zone.bounds.center.z) for zone in zones
     }
@@ -215,22 +225,26 @@ def step(request: StepRequest) -> StepResponse:
             f"({_state.mission_id!r})",
         )
 
-    demo = _demo_enabled()
-    timed_out = request.sim_time >= _state.time_limit
+    if not _demo_enabled() and _state.model is not None:
+        _state.model.apply_unity_state(request.model_dump())
+        _state.model.sim_step()
+        return StepResponse(**_state.model.collect_reply())
+    return _demo_step(request)
+
+
+def _demo_step(request: StepRequest) -> StepResponse:
+    """Scripted reply for STUB_DEMO=1 (see module docstring)."""
     detections: list[DetectionOut] = []
     events: list[dict[str, Any]] = []
     status: str = "searching"
 
-    if timed_out:
+    if request.sim_time >= _state.time_limit:
         status = "timeout"
-        end_command = "return_home" if demo else "hover"
-        commands = [Command(drone_id=drone.id, type=end_command) for drone in request.drones]
+        commands = [Command(drone_id=drone.id, type="return_home") for drone in request.drones]
     else:
         commands = [_stub_command(drone) for drone in request.drones]
-        if demo:
-            detections, events, status = _demo_protocol(request)
+        detections, events, status = _demo_protocol(request)
 
-    coverage = min(1.0, request.sim_time / _state.time_limit) if demo else 0.0
     return StepResponse(
         tick=request.tick,
         commands=commands,
@@ -238,7 +252,7 @@ def step(request: StepRequest) -> StepResponse:
         events=events,
         mission=MissionState(
             status=status,
-            coverage=coverage,
+            coverage=min(1.0, request.sim_time / _state.time_limit),
             collisions=sum(drone.collided for drone in request.drones),
         ),
     )
