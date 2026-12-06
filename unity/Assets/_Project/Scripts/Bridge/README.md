@@ -23,10 +23,26 @@ component supports the built-in pipeline and SRP standard render requests (URP).
 restores the camera target, aspect and active render texture even if capture fails.
 Textures are reused between ticks and released on disable. Capture and JPEG encoding
 run on the Unity thread, separately from asynchronous HTTP. Profile three drones at
-2 Hz in the exact editor before changing quality or frequency. Movement and
-visualization are added by issues #17 and #18. The integration scene is #19.
+2 Hz in the exact editor before changing quality or frequency. Visualization is added by issue #18. The integration scene is #19.
 Battery defaults to the Inspector value (1.0), with no invented depletion model.
 `collided` is latched from actual collision callbacks until the next mission.
 
 Tests: Unity Test Runner, EditMode, `MavSwarm.Bridge.Tests`. Use the exact editor in
 `ProjectSettings/ProjectVersion.txt`. Python tests/CI alone do not execute C# tests.
+
+## Flight ownership
+
+`BridgeDrone` owns a dynamic, gravity-free Rigidbody and freezes its rotation. Attach
+it only to a drone whose other movement scripts have been disabled. This controller
+is owned by Fabián for the bridge/integration scene. Eliab retains the existing forest
+flight controller and scene, pending integration in #35. No existing controller or
+scene is modified here. When adapting `VisualDron`, its `VueloExterno` flag must be
+set so it does not move the same transform.
+
+`goto` uses the server's world target and speed (m/s). `hover` stops immediately at
+the current physics position. `return_home` uses the position saved at mission start
+and Inspector `returnHomeSpeed` (4 m/s by default; the wire command has no speed).
+Missing or invalid commands preserve the previous command. Motion uses FixedUpdate,
+limits velocity to avoid overshooting a target, and leaves contact resolution to
+Unity physics. This is command execution, without local path planning/avoidance.
+Use a non-trigger collider on the drone to obtain actual `collided` telemetry.

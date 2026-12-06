@@ -110,6 +110,12 @@ namespace MavSwarm.Bridge
                     Warn($"Invalid /step reply or mismatched tick (expected {tick}).");
                     continue;
                 }
+                foreach (var message in reply.commands)
+                {
+                    BridgeDrone recipient = message == null ? null : Array.Find(drones, drone => drone.Id == message.drone_id);
+                    if (recipient == null || !recipient.Apply(message))
+                        Warn($"Ignoring invalid command or unknown drone: {message?.drone_id} / {message?.type}.");
+                }
                 ReplyReceived?.Invoke(reply);
                 // Keep ticking after found: the demo server deliberately runs repeated cycles.
                 if (reply.mission.status is "timeout" or "not_found") yield break;
