@@ -1,0 +1,6 @@
+{
+  "name": "MavSwarm.Bridge.Tests",
+  "references": ["MavSwarm.Bridge"],
+  "optionalUnityReferences": ["TestAssemblies"],
+  "includePlatforms": ["Editor"]
+}
