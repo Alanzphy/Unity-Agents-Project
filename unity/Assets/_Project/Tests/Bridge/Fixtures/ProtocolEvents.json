@@ -1,0 +1,23 @@
+{
+  "tick": 42,
+  "commands": [],
+  "detections": [
+    {
+      "drone_id": "mav-1",
+      "bbox": [312, 140, 380, 300],
+      "confidence": 0.62,
+      "match_score": 0.71,
+      "world_position": [0, 0, 0]
+    }
+  ],
+  "events": [
+    { "type": "confirm_request", "from": "mav-1", "position": [0, 0, 0] },
+    { "type": "propose", "from": "mav-2" },
+    { "type": "refuse", "from": "mav-3" },
+    { "type": "vote", "from": "mav-2", "yes": true, "confidence": 0.81 },
+    { "type": "target_confirmed", "position": [0, 0, 0], "votes": 2 },
+    { "type": "false_positive", "position": [0, 0, 0] },
+    { "type": "mission_end" }
+  ],
+  "mission": { "status": "confirming", "coverage": 0.42, "collisions": 0 }
+}

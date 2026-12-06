@@ -46,3 +46,15 @@ Missing or invalid commands preserve the previous command. Motion uses FixedUpda
 limits velocity to avoid overshooting a target, and leaves contact resolution to
 Unity physics. This is command execution, without local path planning/avoidance.
 Use a non-trigger collider on the drone to obtain actual `collided` telemetry.
+
+## Reply visualization
+
+Add `BridgeVisualization` to the same GameObject as `BridgeClient` and assign the
+overview camera. It displays world-position detection markers (confidence/match),
+mission status, coverage and collision count. A bounded four-second feed represents
+all seven event types: `confirm_request` (yellow), `propose` (cyan), `refuse` (orange),
+`vote` (magenta, yes/no/confidence), `target_confirmed` (green, vote count),
+`false_positive` (red), `mission_end` (white). Protocol links join the detector and
+peers. Optional event fields without a documented schema are not guessed. Events
+without positions still appear in the feed. Visualization never issues a command.
+The demo server exercises three types; use the integration fixture for all seven.
