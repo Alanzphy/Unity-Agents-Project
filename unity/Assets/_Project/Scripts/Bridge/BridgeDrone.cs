@@ -10,6 +10,7 @@ namespace MavSwarm.Bridge
         private Vector3 previousPosition;
         private Vector3 velocity;
         private bool collided;
+        private CameraJpegCapture capture;
 
         public string Id => droneId;
         public Camera DroneCamera => droneCamera;
@@ -40,6 +41,9 @@ namespace MavSwarm.Bridge
 
         internal BridgeWire.DroneState CaptureState()
         {
+            if (capture == null) capture = GetComponent<CameraJpegCapture>();
+            if (capture == null) capture = gameObject.AddComponent<CameraJpegCapture>();
+            string jpeg = capture.Capture(droneCamera);
             Transform pose = droneCamera.transform;
             Quaternion rotation = pose.rotation;
             return new BridgeWire.DroneState
@@ -51,6 +55,7 @@ namespace MavSwarm.Bridge
                 collided = collided,
                 camera = new BridgeWire.CameraState
                 {
+                    image_jpeg_b64 = jpeg,
                     fov_deg = droneCamera.fieldOfView,
                     position = BridgeWire.Values(pose.position),
                     rotation = new[] { rotation.x, rotation.y, rotation.z, rotation.w }

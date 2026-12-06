@@ -18,8 +18,13 @@ reply before stopping on `timeout`/`not_found`; it keeps ticking after `found` b
 the scripted demo repeats its confirmation cycle. Motion continues after HTTP stops.
 Run only one bridge scene against the single-mission server at a time.
 
-This first layer supplies telemetry and camera pose. JPEG capture, movement and
-visualization are added by issues #16, #17 and #18. The integration scene is #19.
+Each tick captures one 640x480 RGB JPEG per drone (quality 75). The reusable camera
+component supports the built-in pipeline and SRP standard render requests (URP). It
+restores the camera target, aspect and active render texture even if capture fails.
+Textures are reused between ticks and released on disable. Capture and JPEG encoding
+run on the Unity thread, separately from asynchronous HTTP. Profile three drones at
+2 Hz in the exact editor before changing quality or frequency. Movement and
+visualization are added by issues #17 and #18. The integration scene is #19.
 Battery defaults to the Inspector value (1.0), with no invented depletion model.
 `collided` is latched from actual collision callbacks until the next mission.
 
