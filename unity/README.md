@@ -16,6 +16,13 @@ on the Enjambre de drones GameObject. The beacon turns green on confirmation.
 
 The optional WebSocket source is an Activity 6 prototype.
 
+## HTTP bridge integration
+
+Open `Assets/_Project/Scenes/Integration.unity` for the reusable HTTP bridge with
+three simple drones. See [acceptance steps](Assets/_Project/Scenes/Integration-README.md)
+for the real model, demo mode, protocol fixture and camera checks. This scene is
+separate from the forest and does not change the build entry point.
+
 ## AgentPy collision trial
 
 Open the [collision trial scene](Assets/_Project/Experiments/BosqueNocturno_Colisiones.unity)
