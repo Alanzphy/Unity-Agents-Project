@@ -65,9 +65,10 @@ Integration = run `server.py`, press Play in Unity (see `setup.md`).
 
 ## Open questions
 
-- How the target description is matched: YOLO detects `person`; the attribute ("orange jacket")
-  needs a second step (e.g. dominant color of the upper-body crop). To be decided by vision.
-- How a detection becomes a world position: proposal in `api.md` (project the bbox bottom-center
-  onto the ground using the camera pose Unity sends).
+- Description matching (decided, `vision/node.py`): YOLO detects `person`; `match_score` is the
+  share of torso pixels in the described color, weighted by the person confidence. Only color
+  words are understood today.
+- World position (decided, `docs/api.md`): ray through the bbox bottom-center at the distance
+  given by the person's apparent size, so no terrain model is needed.
 - Collision avoidance: Unity physics only detects; avoidance logic in MAV agents (separation
   rule) vs local steering in Unity. To be decided.
