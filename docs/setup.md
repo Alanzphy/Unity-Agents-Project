@@ -81,11 +81,13 @@ On a scene/prefab conflict run `git mergetool`.
 > Status: `POST /mission` creates the AgentPy model (zones) and `POST /step` runs one model step
 > per tick: drones patrol their zone (lawnmower at `PATROL_ALTITUDE`, clamped to the mission
 > area's y range) and report coverage, `timeout` and `not_found`. No detections or events yet
-> (vision and consensus come later). The Unity bridge is not implemented yet.
+> (vision and consensus come later). The reusable Unity bridge has a separate `Integration.unity` test scene. The forest
+> scene still uses the local presentation until its owner wires the bridge in #35.
 
 1. Terminal: activate `.venv`, run `uvicorn server:app --reload` (listens on `127.0.0.1:8000`;
    try the API without Unity at `http://127.0.0.1:8000/docs`).
-2. Unity: open `unity/`, open the main scene, press Play.
+2. Unity: open `unity/`, open `Assets/_Project/Scenes/Integration.unity`, press Play.
+   See its [acceptance checklist](../unity/Assets/_Project/Scenes/Integration-README.md).
 
 **Demo mode** (scripted stub instead of the model, to test the Unity side with detections and events
 before vision and consensus exist): each drone flies to its zone center and hovers.

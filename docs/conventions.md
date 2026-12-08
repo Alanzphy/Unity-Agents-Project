@@ -53,12 +53,15 @@ Code, comments, docs, commit messages and PRs in **English**. Team chat in any l
   members; `camelCase` for private fields; `[SerializeField] private` instead of public fields.
 - Prefer prefabs; keep scenes thin.
 
-### Scene ownership (proposal: Eliab and Fabián confirm)
+### Scene ownership
 
-| Scene | Owner |
-|---|---|
-| `Main.unity` (search environment) | Eliab |
-| `Integration.unity` (bridge tests) | Fabián |
+| Scene | Owner | Status |
+|---|---|---|
+| `BosqueNocturno.unity` (search environment, formerly proposed as `Main.unity`) | Eliab | Pending Eliab's confirmation in #35 |
+| `Integration.unity` (bridge tests) | Fabián | Confirmed for #19 |
+
+The bridge flight controller is owned by Fabián and is opt-in. Eliab retains the existing
+forest flight controller; adapting it to the bridge is tracked in #35.
 
 Others never edit a scene they don't own: build prefabs and ask the owner to place them.
 

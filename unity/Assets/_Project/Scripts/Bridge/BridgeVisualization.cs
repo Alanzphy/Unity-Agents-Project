@@ -45,8 +45,11 @@ namespace MavSwarm.Bridge
 
         private void OnDisable()
         {
-            bridge.MissionStarted -= Clear;
-            bridge.ReplyReceived -= Present;
+            if (bridge != null)
+            {
+                bridge.MissionStarted -= Clear;
+                bridge.ReplyReceived -= Present;
+            }
             Clear();
         }
 
@@ -68,6 +71,7 @@ namespace MavSwarm.Bridge
 
         internal void Present(BridgeWire.StepReply reply)
         {
+            if (bridge == null) bridge = GetComponent<BridgeClient>();
             mission = reply.mission;
             foreach (var detection in reply.detections)
             {
@@ -129,7 +133,7 @@ namespace MavSwarm.Bridge
         private void AddLink(string fromId, string toId, Color color)
         {
             Transform from = FindDrone(fromId), to = FindDrone(toId);
-            if (from == null || to == null) return;
+            if (from == null || to == null || from == to) return;
             if (lineMaterial == null)
             {
                 Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
