@@ -93,6 +93,10 @@ On a scene/prefab conflict run `git mergetool`.
    scene, see its [acceptance checklist](../unity/Assets/_Project/Scenes/Integration-README.md)),
    press Play. On macOS keep the Unity window in front: a background editor pauses Play Mode
    and no ticks reach the server.
+3. After the run: `python evaluate.py runs/m-001.jsonl` scores it against Unity's ground truth
+   (`runs/m-001_truth.json`): final status, coverage, collisions, whether the confirmed person is
+   the target and how far off, and how often vision matched each person. `--json` for raw numbers.
+   Mission ids restart at `m-001` with every server start, so each start overwrites the last run.
 
 **Demo mode** (scripted stub instead of the model, to test the Unity side with detections and events
 before vision and consensus exist): each drone flies to its zone center and hovers.
