@@ -2,19 +2,21 @@ using UnityEngine;
 
 namespace MavSwarm.Bridge
 {
+    [RequireComponent(typeof(Rigidbody))]
     public sealed class BridgeDrone : MonoBehaviour
     {
         [SerializeField] private string droneId = "mav-1";
         [SerializeField] private Camera droneCamera;
         [SerializeField, Range(0f, 1f)] private float battery = 1f;
-        private Vector3 previousPosition;
-        private Vector3 velocity;
+        [SerializeField, Min(0.01f)] private float returnHomeSpeed = 4f;
+        private Rigidbody body;
+        private BridgeCommandState command;
         private bool collided;
         private CameraJpegCapture capture;
 
         public string Id => droneId;
         public Camera DroneCamera => droneCamera;
-        public Vector3 Velocity => velocity;
+        public Vector3 Velocity => body == null ? Vector3.zero : body.linearVelocity;
         public bool Collided => collided;
 
         public void Configure(string id, Camera camera)
@@ -23,18 +25,32 @@ namespace MavSwarm.Bridge
             droneCamera = camera;
         }
 
+        private void Awake()
+        {
+            body = GetComponent<Rigidbody>();
+            body.useGravity = false;
+            body.constraints |= RigidbodyConstraints.FreezeRotation;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+        }
+
+        internal bool Apply(BridgeWire.Command message)
+        {
+            if (command == null || body.isKinematic) return false;
+            Vector3? target = BridgeWire.TryVector(message.target, out var value) ? value : (Vector3?)null;
+            return command.Apply(message.type, body.position, target, message.speed);
+        }
+
         internal void BeginMission()
         {
-            previousPosition = transform.position;
-            velocity = Vector3.zero;
+            command = new BridgeCommandState(body.position, returnHomeSpeed);
+            body.linearVelocity = Vector3.zero;
             collided = false;
         }
 
         private void FixedUpdate()
         {
-            Vector3 position = transform.position;
-            velocity = (position - previousPosition) / Time.fixedDeltaTime;
-            previousPosition = position;
+            if (command != null && !body.isKinematic)
+                body.linearVelocity = command.DesiredVelocity(body.position, Time.fixedDeltaTime);
         }
 
         private void OnCollisionEnter(Collision collision) => collided = true;
@@ -50,7 +66,7 @@ namespace MavSwarm.Bridge
             {
                 id = droneId,
                 position = BridgeWire.Values(transform.position),
-                velocity = BridgeWire.Values(velocity),
+                velocity = BridgeWire.Values(Velocity),
                 battery = battery,
                 collided = collided,
                 camera = new BridgeWire.CameraState
