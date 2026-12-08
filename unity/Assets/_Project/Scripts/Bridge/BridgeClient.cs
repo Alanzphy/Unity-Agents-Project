@@ -97,8 +97,7 @@ namespace MavSwarm.Bridge
                 float now = Time.time;
                 // One in-flight request; slow replies do not produce overlapping or catch-up bursts.
                 nextTick = now + tickInterval;
-                var states = new BridgeWire.DroneState[drones.Length];
-                for (int i = 0; i < drones.Length; i++) states[i] = drones[i].CaptureState();
+                if (!TryCaptureFleet(out var states)) yield break;
                 string json = JsonUtility.ToJson(new BridgeWire.StepRequest
                 {
                     mission_id = MissionId, tick = tick, sim_time = now - startedAt, drones = states
@@ -114,6 +113,21 @@ namespace MavSwarm.Bridge
                 ReplyReceived?.Invoke(reply);
                 // Keep ticking after found: the demo server deliberately runs repeated cycles.
                 if (reply.mission.status is "timeout" or "not_found") yield break;
+            }
+        }
+
+        private bool TryCaptureFleet(out BridgeWire.DroneState[] states)
+        {
+            states = new BridgeWire.DroneState[drones.Length];
+            try
+            {
+                for (int i = 0; i < drones.Length; i++) states[i] = drones[i].CaptureState();
+                return true;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogError($"Camera/state capture failed: {exception.Message}", this);
+                return false;
             }
         }
 
@@ -153,7 +167,7 @@ namespace MavSwarm.Bridge
             var ids = new HashSet<string>();
             if (drones != null)
                 foreach (BridgeDrone drone in drones)
-                    valid &= drone != null && drone.DroneCamera != null && !string.IsNullOrWhiteSpace(drone.Id) &&
+                    valid &= drone != null && drone.DroneCamera != null && !drone.DroneCamera.orthographic && !string.IsNullOrWhiteSpace(drone.Id) &&
                         drone.Id != "control" && ids.Add(drone.Id);
             if (!valid) Debug.LogError("BridgeClient requires HTTP(S), finite bounds/timing, and unique drone ids with cameras.", this);
             return valid;
