@@ -118,11 +118,13 @@ Response (Python -> Unity):
 `events` exist so Unity can **visualize** the protocol (lines between drones, popups). Unity never
 decides on them.
 
-## World position of a detection (proposal)
+## World position of a detection
 
 Python estimates `world_position` by casting a ray from the camera pose through the bbox
-bottom-center and intersecting the ground plane `y = 0` (flat terrain assumption). If the terrain
-is not flat, Unity could add a depth value per detection later (contract change).
+bottom-center (the person's feet) and intersecting the horizontal plane at the mission area's
+`min.y` (`POST /mission`), so Unity sets `area.min.y` to the ground height of the search area.
+If the terrain is too uneven for one plane, Unity could add a depth value per detection later
+(contract change).
 
 ## Errors
 

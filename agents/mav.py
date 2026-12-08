@@ -8,7 +8,7 @@ import agentpy as ap
 import numpy as np
 
 from agents.central_control import CONTROL_ID
-from agents.domain import Bounds, Command, MAVState, Message, Vec3, Zone
+from agents.domain import Bounds, Command, Detection, MAVState, Message, Vec3, Zone
 from agents.params import (
     ARRIVAL_RADIUS,
     COVERAGE_CELL,
@@ -72,6 +72,7 @@ class MAV(ap.Agent):
         self._anchor: Vec3 | None = None  # where the drone last counted as moving
         self._still_seconds = 0.0
         self.visited = np.zeros((0, 0), dtype=bool)
+        self.detections: list[Detection] = []  # from this MAV's VisionNode, current tick only
         self.inbox: list[Message] = []
         self.outbox: list[Message] = []
 
@@ -83,6 +84,10 @@ class MAV(ap.Agent):
         self.position, self.velocity = position, velocity
         self.battery, self.collided = battery, collided
         self.updated = True
+
+    def receive_detections(self, detections: list[Detection]) -> None:
+        """Detections of this MAV's VisionNode for the current tick (replaces the previous ones)."""
+        self.detections = list(detections)
 
     @property
     def coverage(self) -> float:
