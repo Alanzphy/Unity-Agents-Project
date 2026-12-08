@@ -1,22 +1,27 @@
 # Class diagram
 
-> Status: **Draft** (deliverable). The vision node is **owned by each MAV** (composition 1:1)
-> and all nodes **share one compiled OpenVINO model** (ADR 0004).
+> Status: **Current** (deliverable): matches `main` as of 2026-12-08. Members marked
+> `[pending #N]` are designed but not implemented yet. Each MAV has **its own VisionNode**
+> (1:1) and all nodes **share one detector** (one loaded model, ADR 0004).
 
-## Python side (agents/ + vision/)
+## Python side (agents/ + vision/ + server.py)
 
 ```mermaid
 classDiagram
     direction LR
 
     class SwarmModel {
-        +list~MAV~ mavs
         +CentralControl control
+        +AgentList~MAV~ mavs
         +int tick
-        +setup()
+        +float sim_time
+        +list~dict~ events
+        +start_mission(m: MissionDescription) list~Zone~
+        +apply_unity_state(state: dict)
+        +apply_detections(by_drone: dict)
+        +emit(event: dict)
         +step()
-        +apply_unity_state(state: StepRequest)
-        +collect_reply() StepResponse
+        +collect_reply() dict
     }
 
     class CentralControl {
@@ -24,45 +29,64 @@ classDiagram
         +list~Zone~ zones
         +list~Finding~ findings
         +MissionStatus status
-        +start_mission(desc: MissionDescription)
-        +partition_area(n: int) list~Zone~
-        +reassign_zone(mav_id: str)
-        +register_finding(f: Finding)
-        +check_termination() bool
+        +set~str~ finished
+        +float coverage
+        +start_mission(m: MissionDescription) list~Zone~
+        +partition_area(n: int) list~Bounds~
+        +step(sim_time: float)
+        +reassign_zone() [pending #45]
+        +register_finding(f: Finding) [pending #34]
     }
 
     class MAV {
-        +str id
+        +str drone_id
         +Vec3 position
+        +Vec3 velocity
         +float battery
-        +Zone zone
+        +bool collided
         +MAVState state
-        +VisionNode vision
-        +list~Vote~ pending_votes
-        +step()
-        +plan_patrol() list~Vec3~
-        +avoid_neighbors(neighbors: list~MAV~) Vec3
-        +request_confirmation(d: Detection)
+        +Zone zone
+        +list~Vec3~ waypoints
+        +list~Detection~ detections
+        +list~Message~ inbox
+        +list~Message~ outbox
+        +update_from_unity(pos, vel, battery, collided)
+        +receive_detections(d: list~Detection~)
+        +assign_zone(z: Zone)
         +handle_message(msg: Message)
-        +vote(d: Detection) Vote
+        +step()
         +next_command() Command
+        +request_confirmation() [pending #34]
+        +vote() [pending #34]
+        +avoid_neighbors() [pending #45]
     }
 
     class VisionNode {
-        +str mav_id
-        +float threshold
-        +list~Detection~ history
-        -InferRequest request
-        +infer(frame: Image, pose: CameraPose) list~Detection~
-        +matches_description(crop: Image) float
-        +estimate_world_position(bbox, pose) Vec3
+        +str drone_id
+        +PersonDetector detector
+        +str color
+        +float conf_min
+        +deque~Detection~ history
+        +infer(frame, camera: CameraPose, tick: int) list~Detection~
+        +match_score(frame, bbox, confidence) float
     }
 
-    class SharedModel {
-        <<singleton>>
-        -CompiledModel compiled
-        +load(path: str, device: str)
-        +create_infer_request() InferRequest
+    class CameraPose {
+        +Vec3 position
+        +tuple rotation
+        +float fov_deg
+        +int width
+        +int height
+        +from_api(camera: dict) CameraPose
+        +ray(u, v) Vec3
+    }
+
+    class YoloDetector {
+        <<shared, one instance>>
+        +str device
+        +int imgsz
+        +detect(frame, mav_id, conf_min) list
+        +detect_batch(frames_by_mav, conf_min) dict
     }
 
     class Message {
@@ -74,13 +98,15 @@ classDiagram
 
     class Zone {
         +str id
+        +str drone_id
         +Bounds bounds
         +float coverage
     }
 
     class Detection {
-        +str mav_id
-        +BBox bbox
+        +str drone_id
+        +int tick
+        +tuple bbox
         +float confidence
         +float match_score
         +Vec3 world_position
@@ -90,28 +116,40 @@ classDiagram
         +str voter_id
         +bool yes
         +float confidence
+        +int tick
     }
 
     class Finding {
         +Vec3 position
         +list~Vote~ votes
         +int tick
+        +str status
     }
 
     SwarmModel "1" *-- "1" CentralControl : coordinates with
     SwarmModel "1" *-- "3..*" MAV : contains
-    CentralControl "1" --> "3..*" MAV : assigns zones
-    CentralControl "1" o-- "*" Finding : registers
+    CentralControl "1" --> "3..*" MAV : assign_zone, mission_end
     CentralControl "1" *-- "3..*" Zone : partitions
-    MAV "1" *-- "1" VisionNode : owns (not shared)
-    VisionNode "3..*" --> "1" SharedModel : uses
+    CentralControl "1" o-- "*" Finding : registers [pending #34]
+    MAV "1" -- "1" VisionNode : its own perception
+    VisionNode "3..*" --> "1" YoloDetector : share
+    VisionNode ..> CameraPose : uses
+    VisionNode ..> Detection : produces
     MAV "1" --> "1" Zone : patrols
     MAV ..> Message : sends / receives
-    MAV "*" -- "*" MAV : consensus (cfp, propose, vote)
-    VisionNode ..> Detection : produces
-    MAV ..> Vote : casts
+    MAV "*" -- "*" MAV : consensus cfp, propose, vote [pending #34]
+    MAV ..> Vote : casts [pending #34]
     Finding "1" o-- "2..*" Vote : confirmed by
 ```
+
+How the MAV-VisionNode pair is wired: `server.py` keeps one `VisionNode` per drone id (created
+on that drone's first frame, all with the same `YoloDetector`). Each `POST /step` it runs every
+drone's frame through that drone's node and hands the result to the matching MAV with
+`SwarmModel.apply_detections`, before `step()`. A MAV only ever sees its own node's detections.
+The node lives outside `agents/` so the agent model stays testable without OpenCV or YOLO.
+
+`YoloDetector` runs Ultralytics + PyTorch today (ADR 0008); the OpenVINO backend is #46 and
+keeps the same interface.
 
 ## Unity side (unity/)
 
@@ -119,58 +157,89 @@ classDiagram
 classDiagram
     direction LR
 
-    class SimulationManager {
-        +float tickInterval
-        +List~DroneController~ drones
-        +StartMission(desc: string)
-        +Tick()
-    }
-
     class BridgeClient {
         +string serverUrl
-        +PostMission(req) MissionResponse
-        +PostStep(req) StepResponse
+        +string description
+        +Vector3 areaMin, areaMax
+        +float tickInterval
+        +string MissionId
+        +Configure(fleet, min, max)
+        +ConfigureConnection(url, description, interval, limit)
+        +event ProtocolEventReceived
     }
 
-    class DroneController {
-        +string id
-        +Vector3 targetWaypoint
-        +float speed
-        +ApplyCommand(cmd: Command)
-        +GetState() DroneState
+    class BridgeDrone {
+        +string Id
+        +Vector3 Velocity
+        +Configure(id, camera)
+        +UseExternalFlightControl(c: IBridgeFlightControl)
     }
 
-    class DroneCamera {
-        +int width
-        +int height
-        +float fov
-        +CaptureJpeg() byte[]
-        +GetPose() CameraPose
+    class IBridgeFlightControl {
+        <<interface>>
+        +Vector3 Velocity
+        +bool Collided
+        +BeginMission()
+        +Apply(type, target, speed) bool
     }
 
-    class PersonSpawner {
-        +int count
-        +Spawn(target: PersonSpec, distractors: int)
+    class CameraJpegCapture {
+        +Capture(camera) JPEG 640x480
     }
 
-    class Person {
-        +string id
-        +bool isTarget
-        +Color jacketColor
+    class BridgeCommandState {
+        +goto / hover / return_home state
     }
 
-    class HUD {
-        +ShowDetections(list)
-        +ShowEvents(list)
-        +ShowCoverage(float)
+    class BridgeWire {
+        <<DTOs of docs/api.md>>
     }
 
-    SimulationManager "1" --> "1" BridgeClient : sends each tick
-    SimulationManager "1" *-- "3..*" DroneController : controls
-    DroneController "1" *-- "1" DroneCamera : has
-    SimulationManager "1" --> "1" PersonSpawner : sets up scene
-    PersonSpawner "1" --> "*" Person : spawns
-    SimulationManager "1" --> "1" HUD : updates
+    class BridgeVisualization {
+        +HUD, detection markers, protocol links
+    }
+
+    class AgentPyFlightClient {
+        +forest adapter
+    }
+
+    class TreeFlightTrial {
+        +ApplyCommand(id, type, target, speed)
+        +collision sweep against trunks
+    }
+
+    class ManagerEnjambre
+    class VisualDron {
+        +Camera Camara
+    }
+
+    class SearchPerson {
+        +string Id
+        +bool IsTarget
+        +string Appearance
+    }
+
+    class GroundTruthRecorder {
+        +writes runs/id_truth.json
+    }
+
+    BridgeClient "1" --> "3..*" BridgeDrone : state + frame each tick
+    BridgeClient ..> BridgeWire : JSON
+    BridgeDrone "1" *-- "1" CameraJpegCapture : frame
+    BridgeDrone "1" *-- "1" BridgeCommandState : default physics flight
+    BridgeDrone "1" --> "0..1" IBridgeFlightControl : external flight
+    BridgeVisualization --> BridgeClient : listens (Integration.unity)
+    AgentPyFlightClient --> BridgeClient : configures (forest)
+    AgentPyFlightClient ..|> IBridgeFlightControl : ForestFlight
+    AgentPyFlightClient --> TreeFlightTrial : commands
+    TreeFlightTrial --> ManagerEnjambre : drones
+    ManagerEnjambre "1" *-- "3..*" VisualDron : spawns
+    GroundTruthRecorder --> BridgeClient : MissionId
+    GroundTruthRecorder ..> SearchPerson : reads all
 ```
+
+Scenes: `Experiments/BosqueNocturno_Colisiones.unity` (forest search, build entry point) uses
+`AgentPyFlightClient` + `TreeFlightTrial`; `Scenes/Integration.unity` (flat test scene) uses
+`IntegrationSceneBootstrap` + `BridgeVisualization` with simple physics drones.
 
 The two diagrams meet only through `docs/api.md` (`BridgeClient` <-> `server.py`).

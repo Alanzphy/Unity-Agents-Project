@@ -1,7 +1,9 @@
 # API contract (Unity <-> Python)
 
-> Status: **Draft**. This file is the single source of truth for messages between `unity/` and
-> `server.py`. Change it first, then both sides, in the same PR.
+> Status: **Current**: both sides implement everything below on `main` as of 2026-12-08, except
+> that the real model emits no `events` until the consensus lands (#34; `STUB_DEMO=1` emits them).
+> This file is the single source of truth for messages between `unity/` and `server.py`. Change
+> it first, then both sides, in the same PR.
 
 ## Transport
 
@@ -116,7 +118,18 @@ Response (Python -> Unity):
 | `bbox` | `[x1, y1, x2, y2]` pixels, origin top-left |
 
 `events` exist so Unity can **visualize** the protocol (lines between drones, popups). Unity never
-decides on them.
+decides on them. Shape of each event (Unity's fixture:
+`unity/Assets/_Project/Tests/Bridge/Fixtures/ProtocolEvents.json`):
+
+| `type` | Other fields | Unity draws |
+|---|---|---|
+| `confirm_request` | `from`, `position` | marker; `from` becomes the detector |
+| `propose` | `from` | line from `from` to the detector |
+| `refuse` | `from` | line from `from` to the detector |
+| `vote` | `from`, `yes`, `confidence` | line from `from` to the detector |
+| `target_confirmed` | `position`, `votes` | marker |
+| `false_positive` | `position` | marker |
+| `mission_end` | none | feed entry |
 
 ## World position of a detection
 

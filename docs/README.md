@@ -2,19 +2,29 @@
 
 | Doc | Content | Status |
 |---|---|---|
-| [architecture.md](architecture.md) | Components, how they connect, tick model | Draft |
-| [agents.md](agents.md) | Agents in the system and their relationships (deliverable) | Draft |
-| [class-diagram.md](class-diagram.md) | Class diagram (deliverable) | Draft |
-| [protocol.md](protocol.md) | Interaction protocol diagrams (deliverable) | Draft |
-| [api.md](api.md) | Unity <-> Python message contract | Draft |
-| [data-model.md](data-model.md) | Shared entities and fields | Draft |
+| [architecture.md](architecture.md) | Components, how they connect, tick model | Current |
+| [agents.md](agents.md) | Agents in the system and their relationships (deliverable) | Current |
+| [class-diagram.md](class-diagram.md) | Class diagram (deliverable) | Current |
+| [protocol.md](protocol.md) | Interaction protocol diagrams (deliverable) | Current |
+| [api.md](api.md) | Unity <-> Python message contract | Current |
+| [data-model.md](data-model.md) | Shared entities and fields | Current |
 | [conventions.md](conventions.md) | Branches, commits, code style, Unity rules | Agreed |
 | [setup.md](setup.md) | Versions, install and run | Agreed |
 | [decisions/](decisions/) | Architecture Decision Records (ADRs) | — |
 
-**Draft** = proposal written from the challenge text and the decisions taken; the team reviews and
-edits it in a PR. **Agreed** = accepted by the team; changes need a PR (and an ADR when they
-change a decision).
+**Current** = describes what is on `main` (date in each file); designed-but-missing parts are
+marked with their issue (_pending #N_). **Agreed** = accepted by the team; changes need a PR (and
+an ADR when they change a decision).
+
+### When the open issues land, update
+
+| Issue | Docs to update |
+|---|---|
+| #34 consensus (Mirka) | `protocol.md` P3 and P5 (drop "pending", real parameter values from `agents/params.py`), `agents.md` (CentralControl findings, MAV verification, walk-through steps 5-10), `class-diagram.md` (`request_confirmation`, `vote`, `register_finding`, Finding relation), `data-model.md` (`verifying`, Vote, Finding), `api.md` status line (real model emits events) |
+| #45 separation + reassignment (Mirka) | `protocol.md` P4, `agents.md` (avoidance, reassignment), `class-diagram.md` (`avoid_neighbors`, `reassign_zone`), `architecture.md` "Design questions" |
+| #46 OpenVINO (Ari) | `agents.md` and `class-diagram.md` shared detector, `architecture.md` header, `vision/README.md` baseline table (add the OpenVINO numbers), ADR list below (new ADR superseding 0008) |
+
+Then change each file's status date.
 
 ## ADRs
 
@@ -27,5 +37,6 @@ change a decision).
 | [0005](decisions/0005-python-version.md) | Python 3.12, one venv, exact pins |
 | [0006](decisions/0006-unity-git-settings.md) | Unity text serialization, meta files, LFS, smart merge |
 | [0007](decisions/0007-fastapi.md) | FastAPI + uvicorn for the Python API |
+| [0008](decisions/0008-ultralytics-prototype-runtime.md) | Ultralytics + PyTorch runtime for the vision prototype (OpenVINO stays the target, #46) |
 
 New decision: copy the structure of an existing ADR, next number, short and in English.
