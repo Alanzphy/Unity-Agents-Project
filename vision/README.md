@@ -51,22 +51,25 @@ The detector returns only the three fields it can compute:
 `class` is **not** part of the contract (it appears nowhere in `docs/api.md`,
 `docs/data-model.md` or `docs/class-diagram.md`); only class `0` (`person`) is returned.
 
-`match_score` and `world_position` are **not** returned — the detector gets neither the mission
-description nor the camera pose. They belong to **`VisionNode`** in `vision/`
-(`docs/data-model.md`) and come in a later change:
-
-- `match_score`: compare the detection crop against the mission description.
-- `world_position`: ray-cast the bbox bottom-center through the camera pose onto `y = 0`
-  (see "World position of a detection" in `docs/api.md`).
-
-Frames from Unity arrive as **640x480 JPEG, base64, one per drone per tick** inside
-`POST /step`. Decode before calling `detect()`:
+`match_score` and `world_position` are added by **`VisionNode`** (`vision/node.py`), one per
+MAV, all sharing one detector (ADR 0004). `server.py` runs each drone's frame through its node
+every `/step`:
 
 ```python
-frame = cv2.imdecode(
-    np.frombuffer(base64.b64decode(image_jpeg_b64), np.uint8), cv2.IMREAD_COLOR
-)  # -> BGR numpy, ready for detect()
+from vision.node import CameraPose, VisionNode, decode_jpeg_b64
+
+node = VisionNode("mav-1", detector, "Person with an orange jacket")
+frame = decode_jpeg_b64(drone["camera"]["image_jpeg_b64"])  # BGR, or None if invalid
+found = node.infer(
+    frame, CameraPose.from_api(drone["camera"]), tick
+)  # list[agents.domain.Detection]
 ```
+
+- `match_score`: share of torso pixels (15-55% of the bbox height) in the description's color
+  word, weighted by the person confidence; equals `confidence` when the description has no color.
+  Tuned on night frames of the forest scene, where everything is tinted blue.
+- `world_position`: feet position from the camera pose and the person's apparent size (no terrain
+  model, see `docs/api.md`).
 
 ## Benchmark
 

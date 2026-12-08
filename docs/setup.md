@@ -80,9 +80,11 @@ On a scene/prefab conflict run `git mergetool`.
 
 > Status: `POST /mission` creates the AgentPy model (zones) and `POST /step` runs one model step
 > per tick: drones patrol their zone (lawnmower at `PATROL_ALTITUDE`, clamped to the mission
-> area's y range) and report coverage, `timeout` and `not_found`. No detections or events yet
-> (vision and consensus come later). Unity sends each drone's pose and a 640x480 JPEG frame
-> every tick through the shared bridge, in the forest scene and in `Integration.unity`.
+> area's y range) and report coverage, `timeout` and `not_found`. Each drone's frame goes through
+> its `VisionNode` (YOLO, loaded on the first frame) and the reply carries `detections`; the
+> consensus that turns them into `found` is #34. Each tick is logged to `runs/<mission_id>.jsonl`.
+> Unity sends each drone's pose and a 640x480 JPEG frame every tick through the shared bridge,
+> in the forest scene and in `Integration.unity`.
 
 1. Terminal: activate `.venv`, run `uvicorn server:app --reload` (listens on `127.0.0.1:8000`;
    try the API without Unity at `http://127.0.0.1:8000/docs`).

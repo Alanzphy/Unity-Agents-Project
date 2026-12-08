@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -45,7 +48,8 @@ def _step(mission_id: str, tick: int = 0, sim_time: float = 0.0, drones=None) ->
 
 
 @pytest.fixture
-def client() -> TestClient:
+def client(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> TestClient:
+    monkeypatch.setenv("RUNS_DIR", str(tmp_path))
     server.reset_state()
     return TestClient(server.app)
 
@@ -60,6 +64,20 @@ def mission(client: TestClient) -> dict:
     response = client.post("/mission", json=MISSION)
     assert response.status_code == 200
     return response.json()
+
+
+def test_each_step_is_logged_for_evaluation(
+    client: TestClient, mission: dict, tmp_path: Path
+) -> None:
+    for tick in range(3):
+        client.post("/step", json=_step(mission["mission_id"], tick=tick, sim_time=tick * 0.5))
+
+    log = tmp_path / f"{mission['mission_id']}.jsonl"
+    lines = [json.loads(x) for x in log.read_text().splitlines()]
+    assert [x["tick"] for x in lines] == [0, 1, 2]
+    assert lines[-1]["status"] == "searching"
+    assert set(lines[-1]["zones"]) == {z["id"] for z in mission["zones"]}
+    assert lines[-1]["drones"]["mav-1"] == MISSION["drones"][0]["position"]
 
 
 def test_mission_assigns_one_zone_per_drone(mission: dict) -> None:

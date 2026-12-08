@@ -6,10 +6,12 @@ Run from the repo root:
 
 - ``POST /mission`` creates the AgentPy ``SwarmModel`` (``agents/``): zone partition and
   assignment, one MAV agent per drone.
-- ``POST /step`` runs exactly one ``model.sim_step()`` per Unity tick (ADR 0003): each drone
-  patrols its zone (lawnmower at ``PATROL_ALTITUDE``); ``coverage`` and ``status``
-  (``searching``, ``timeout``, ``not_found``) come from the model. No detections or events yet:
-  ``VisionNode`` and the consensus protocol are wired in later.
+- ``POST /step`` runs exactly one ``model.sim_step()`` per Unity tick (ADR 0003). Before it, each
+  drone's camera frame goes through that drone's ``VisionNode`` (``vision/node.py``, all nodes
+  share one YOLO model loaded on the first real frame); the MAVs get the detections and the reply
+  carries them in ``detections``. Drones patrol their zone; ``coverage`` and ``status`` come from
+  the model. Each tick is appended to ``runs/<mission_id>.jsonl`` (``RUNS_DIR``, git-ignored).
+  ``YOLO_MODEL`` selects the weights (default ``yolo11n.pt``, downloaded on first use).
 
 Demo mode, to test the Unity side without vision (``STUB_DEMO=1 uvicorn server:app``): the
 scripted stub instead of the model. Each drone flies to its zone center and hovers; every
@@ -21,17 +23,24 @@ example in ``docs/api.md`` are emitted.
 
 from __future__ import annotations
 
+import functools
+import json
 import math
 import os
-from typing import Annotated, Any, Literal
+from pathlib import Path
+from typing import TYPE_CHECKING, Annotated, Any, Literal
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, model_validator
 
 from agents.central_control import CONTROL_ID
-from agents.domain import Bounds, MissionDescription
+from agents.domain import Bounds, Detection, MissionDescription
 from agents.domain import Vec3 as DomainVec3
 from agents.model import SwarmModel
+
+if TYPE_CHECKING:
+    from vision.detector import YoloDetector
+    from vision.node import VisionNode
 
 Vec3 = Annotated[list[float], Field(min_length=3, max_length=3)]
 Quaternion = Annotated[list[float], Field(min_length=4, max_length=4)]
@@ -166,6 +175,9 @@ class _State:
         self.time_limit = 0.0
         self.zone_centers: dict[str, tuple[float, float]] = {}
         self.model: SwarmModel | None = None
+        self.description = ""
+        self.vision: dict[str, VisionNode] = {}  # one per drone, created on its first frame
+        self.log: Path | None = None
 
 
 _state = _State()
@@ -199,6 +211,12 @@ def start_mission(request: MissionRequest) -> MissionResponse:
     _state.mission_id = f"m-{_state.missions_started:03d}"
     _state.time_limit = request.time_limit
     _state.model = model
+    _state.description = request.description
+    _state.vision = {}
+    runs = Path(os.environ.get("RUNS_DIR", "runs"))
+    runs.mkdir(parents=True, exist_ok=True)
+    _state.log = runs / f"{_state.mission_id}.jsonl"
+    _state.log.write_text("")
     _state.zone_centers = {
         zone.drone_id: (zone.bounds.center.x, zone.bounds.center.z) for zone in zones
     }
@@ -227,9 +245,56 @@ def step(request: StepRequest) -> StepResponse:
 
     if not _demo_enabled() and _state.model is not None:
         _state.model.apply_unity_state(request.model_dump())
+        _state.model.apply_detections(_run_vision(request))
         _state.model.sim_step()
-        return StepResponse(**_state.model.collect_reply())
+        reply = _state.model.collect_reply()
+        _log_tick(request, reply)
+        return StepResponse(**reply)
     return _demo_step(request)
+
+
+@functools.cache
+def _detector() -> YoloDetector:
+    """The one person detector shared by every VisionNode (ADR 0004), loaded on first use."""
+    from vision.detector import YoloDetector
+
+    return YoloDetector(model_path=os.environ.get("YOLO_MODEL", "yolo11n.pt"))
+
+
+def _run_vision(request: StepRequest) -> dict[str, list[Detection]]:
+    """Each drone's frame through its own VisionNode. Drones without a valid frame see nothing."""
+    if not any(drone.camera.image_jpeg_b64 for drone in request.drones):
+        return {}
+    from vision.node import CameraPose, VisionNode, decode_jpeg_b64
+
+    detections = {}
+    for drone in request.drones:
+        frame = decode_jpeg_b64(drone.camera.image_jpeg_b64)
+        if frame is None:
+            continue
+        node = _state.vision.get(drone.id)
+        if node is None:
+            node = _state.vision[drone.id] = VisionNode(drone.id, _detector(), _state.description)
+        camera = CameraPose.from_api(drone.camera.model_dump())
+        detections[drone.id] = node.infer(frame, camera, request.tick)
+    return detections
+
+
+def _log_tick(request: StepRequest, reply: dict[str, Any]) -> None:
+    """Append one line to the mission log (docs/data-model.md)."""
+    line = {
+        "tick": request.tick,
+        "sim_time": request.sim_time,
+        "status": reply["mission"]["status"],
+        "coverage": reply["mission"]["coverage"],
+        "zones": {z.id: z.coverage for z in _state.model.control.zones},
+        "collisions": reply["mission"]["collisions"],
+        "drones": {d.id: d.position for d in request.drones},
+        "detections": reply["detections"],
+        "events": reply["events"],
+    }
+    with _state.log.open("a") as f:
+        f.write(json.dumps(line) + "\n")
 
 
 def _demo_step(request: StepRequest) -> StepResponse:

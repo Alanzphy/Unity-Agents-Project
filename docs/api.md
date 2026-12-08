@@ -120,11 +120,10 @@ decides on them.
 
 ## World position of a detection
 
-Python estimates `world_position` by casting a ray from the camera pose through the bbox
-bottom-center (the person's feet) and intersecting the horizontal plane at the mission area's
-`min.y` (`POST /mission`), so Unity sets `area.min.y` to the ground height of the search area.
-If the terrain is too uneven for one plane, Unity could add a depth value per detection later
-(contract change).
+Python estimates `world_position` (the person's feet) from the camera pose alone, without a
+terrain model: a ray through the bbox bottom-center, at the distance where a standing person
+(1.7 m tall, 0.45 m deep) spans the bbox height. Measured in the forest scene: 0.1-3.4 m error
+from the 37 m ceiling. `camera.fov_deg` is the vertical field of view.
 
 ## Errors
 
