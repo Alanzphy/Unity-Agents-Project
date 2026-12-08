@@ -998,7 +998,8 @@ MonoBehaviour:
   description: Person in the forest
   tickInterval: 0.5
   timeLimit: 300
-  ceiling: 30
+  floorOffset: -5
+  ceiling: 37
 --- !u!4 &251419659
 Transform:
   m_ObjectHideFlags: 0

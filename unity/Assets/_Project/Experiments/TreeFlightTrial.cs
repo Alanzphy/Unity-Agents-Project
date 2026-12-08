@@ -79,6 +79,17 @@ namespace MavSwarm.Experiments
         public Vector3 Velocity(string id) => flights[id].velocity;
         public bool Collided(string id) => flights[id].collided;
 
+        public void BeginMission(string id)
+        {
+            Flight flight = flights[id];
+            flight.home = flight.target = flight.drone.transform.position;
+            flight.velocity = Vector3.zero;
+            flight.speed = 0f;
+            flight.risk = null;
+            flight.collided = false;
+            SetBeacon(id, "patrullando", null);
+        }
+
         public bool TryGetCollisionRisk(string id, out RaycastHit obstacle)
         {
             obstacle = default;
