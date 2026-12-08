@@ -14,6 +14,21 @@ to clamp its world patrol altitude in this scene. Display 1 is the overview,
 Displays 2–4 are the drone cameras, and Display 5 is the fixed view of Andrew
 with the default three drones.
 
+Search scenario
+
+The mission description is "Person with an orange jacket". Four people stand
+under the forest spotlights, where drones can see them through the canopy:
+person-1 (target, orange jacket) on Sendero noroeste, person-2 (blue jacket)
+on Paso este, person-3 (white jacket) under Foco del claro and person-4 (olive
+jacket, the original scan) on Sendero sur. Each one has a SearchPerson
+component (id, target flag, appearance). The jacket colors are recolored
+copies of the scan texture in Materials/People. GroundTruthRecorder on Search
+Area Origin writes runs/<mission_id>_truth.json at the repository root when
+the server accepts the mission; it is never sent to Python. Drone cameras use
+a 40 degree vertical field of view tilted 50 degrees down: from the 37 m
+ceiling a person is about 12-25 px tall, which YOLO11n still detects at
+640x480, while the previous 67 degree view rarely did.
+
 Tree Trunk Colliders contains solid capsules based on the pack's trunk
 footprints, covering the search area plus a four-meter margin. Unity sweeps the
 drone's flight volume ahead along the current command against solid colliders,

@@ -957,6 +957,7 @@ GameObject:
   - component: {fileID: 251419659}
   - component: {fileID: 251419658}
   - component: {fileID: 251419660}
+  - component: {fileID: 251419661}
   m_Layer: 0
   m_Name: Search Area Origin
   m_TagString: Untagged
@@ -974,32 +975,13 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8ea6843331c1caf4c828aa0962c272b7, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MavSwarm.Experiments.TreeFlightTrial
   swarm: {fileID: 1915405233}
   searchArea: {x: 41.315586, y: 41.62001}
   droneRadius: 1.45
   spawnHeight: 12
   lookaheadSeconds: 0.75
---- !u!114 &251419660
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 251419657}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 372a9bd64b044c9dbea5d5f5b27ee986, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::MavSwarm.Experiments.AgentPyFlightClient
-  flight: {fileID: 251419658}
-  server: http://127.0.0.1:8000
-  description: Person in the forest
-  tickInterval: 0.5
-  timeLimit: 300
-  floorOffset: -5
-  ceiling: 37
 --- !u!4 &251419659
 Transform:
   m_ObjectHideFlags: 0
@@ -1016,6 +998,37 @@ Transform:
   - {fileID: 1937273182}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &251419660
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 251419657}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372a9bd64b044c9dbea5d5f5b27ee986, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MavSwarm.Experiments.AgentPyFlightClient
+  flight: {fileID: 251419658}
+  server: http://127.0.0.1:8000
+  description: Person with an orange jacket
+  tickInterval: 0.5
+  timeLimit: 300
+  floorOffset: -5
+  ceiling: 37
+--- !u!114 &251419661
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 251419657}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6c5f4a9c47c7646b8bac0191a16d8f95, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MavSwarm.Experiments.GroundTruthRecorder
 --- !u!1 &252858672
 GameObject:
   m_ObjectHideFlags: 0
@@ -1313,15 +1326,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 25.785591
+      value: 9.48559
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 9.901527
+      value: 10.070732
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 26.170013
+      value: 23.570007
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1355,6 +1368,10 @@ PrefabInstance:
       propertyPath: m_ConstrainProportionsScale
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: b2a38895634594f34927a0c4867bd656, type: 2}
     - target: {fileID: 919132149155446097, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
       propertyPath: m_Name
       value: "Andrew \xB7 persona a localizar"
@@ -1362,13 +1379,36 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 320961406}
   m_SourcePrefab: {fileID: 100100000, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
 --- !u!4 &320961404 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
   m_PrefabInstance: {fileID: 320961403}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &320961405 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+  m_PrefabInstance: {fileID: 320961403}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &320961406
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 320961405}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64858e6d7171b4cccb2e581c24898441, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MavSwarm.Experiments.SearchPerson
+  id: person-1
+  isTarget: 1
+  appearance: orange jacket
 --- !u!1 &330585543
 GameObject:
   m_ObjectHideFlags: 0
@@ -1472,8 +1512,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_RenderShadows: 1
   m_RequiresDepthTextureOption: 2
   m_RequiresOpaqueTextureOption: 2
@@ -1724,8 +1764,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_UsePipelineSettings: 1
   m_AdditionalLightsShadowResolutionTier: 2
   m_CustomShadowLayers: 0
@@ -2875,8 +2915,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 172515602e62fb746b5d573b38a5fe58, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   m_IsGlobal: 1
   priority: 0
   blendDistance: 0
@@ -3557,6 +3597,98 @@ CapsuleCollider:
   m_Height: 14.673558
   m_Direction: 1
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1001 &975655753
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 20.186565
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 20.186565
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 20.186565
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 14.185589
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 6.2099075
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 9.37001
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.9659259
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.25881907
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_Name
+      value: "Persona \xB7 distractor person-4"
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 975655755}
+  m_SourcePrefab: {fileID: 100100000, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+--- !u!1 &975655754 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+  m_PrefabInstance: {fileID: 975655753}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &975655755
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 975655754}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64858e6d7171b4cccb2e581c24898441, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MavSwarm.Experiments.SearchPerson
+  id: person-4
+  isTarget: 0
+  appearance: olive jacket
 --- !u!1 &980955942
 GameObject:
   m_ObjectHideFlags: 0
@@ -3667,6 +3799,102 @@ CapsuleCollider:
   m_Height: 7.7825418
   m_Direction: 1
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1001 &1032708693
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 20.186565
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 20.186565
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 20.186565
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 12.88559
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 7.7540894
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 13.670013
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.57357645
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.819152
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: e32f1793e390e44d7b0763c89dbe90a4, type: 2}
+    - target: {fileID: 919132149155446097, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_Name
+      value: "Persona \xB7 distractor person-3"
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1032708695}
+  m_SourcePrefab: {fileID: 100100000, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+--- !u!1 &1032708694 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+  m_PrefabInstance: {fileID: 1032708693}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1032708695
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1032708694}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64858e6d7171b4cccb2e581c24898441, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MavSwarm.Experiments.SearchPerson
+  id: person-3
+  isTarget: 0
+  appearance: white jacket
 --- !u!1 &1052193203
 GameObject:
   m_ObjectHideFlags: 0
@@ -3787,6 +4015,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1072725276}
   - component: {fileID: 1072725277}
+  - component: {fileID: 1072725278}
   m_Layer: 0
   m_Name: Sendero noroeste
   m_TagString: Untagged
@@ -3874,6 +4103,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1072725278
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1072725275}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1088384376
 GameObject:
   m_ObjectHideFlags: 0
@@ -4166,6 +4424,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1155718947}
   - component: {fileID: 1155718948}
+  - component: {fileID: 1155718949}
   m_Layer: 0
   m_Name: Paso este
   m_TagString: Untagged
@@ -4253,6 +4512,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1155718949
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1155718946}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1165761241
 GameObject:
   m_ObjectHideFlags: 0
@@ -4281,7 +4569,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
   m_UsePipelineSettings: 1
   m_AdditionalLightsShadowResolutionTier: 2
@@ -5074,6 +5362,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1359334895}
   - component: {fileID: 1359334896}
+  - component: {fileID: 1359334897}
   m_Layer: 0
   m_Name: Sendero sur
   m_TagString: Untagged
@@ -5161,6 +5450,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1359334897
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1359334894}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1377780133
 GameObject:
   m_ObjectHideFlags: 0
@@ -5728,6 +6046,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1626427177}
   - component: {fileID: 1626427178}
+  - component: {fileID: 1626427179}
   m_Layer: 0
   m_Name: Claro norte
   m_TagString: Untagged
@@ -5815,6 +6134,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &1626427179
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1626427176}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &1629278400
 GameObject:
   m_ObjectHideFlags: 0
@@ -6147,6 +6495,102 @@ CapsuleCollider:
   m_Height: 17.013945
   m_Direction: 1
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1001 &1723577625
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 20.186565
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 20.186565
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 20.186565
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 22.08559
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 7.88739
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 18.070007
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.49999997
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.86602545
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 05dd09e1ddee74467b95697282bfa6ce, type: 2}
+    - target: {fileID: 919132149155446097, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      propertyPath: m_Name
+      value: "Persona \xB7 distractor person-2"
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1723577627}
+  m_SourcePrefab: {fileID: 100100000, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+--- !u!1 &1723577626 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 7a37c22cc78d5cf4c9ad7d02dca867d7, type: 3}
+  m_PrefabInstance: {fileID: 1723577625}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1723577627
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1723577626}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64858e6d7171b4cccb2e581c24898441, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MavSwarm.Experiments.SearchPerson
+  id: person-2
+  isTarget: 0
+  appearance: blue jacket
 --- !u!1 &1741715529
 GameObject:
   m_ObjectHideFlags: 0
@@ -7097,7 +7541,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ca47da6f7d1563a4f8d3ba61f8447d55, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MavSwarm.Drones.VistasEnjambre
   vistaGeneral: {fileID: 330585545}
   confirmationView: {fileID: 2016468626}
@@ -7111,7 +7555,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b9f198d597d5bca458ab49384d1c0266, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MavSwarm.Drones.ManagerEnjambre
   fuente: 2
   urlServidor: ws://localhost:8767
@@ -7400,7 +7844,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalCameraData
   m_RenderShadows: 1
   m_RequiresDepthTextureOption: 2
@@ -7494,7 +7938,7 @@ Transform:
   m_GameObject: {fileID: 2016468624}
   serializedVersion: 2
   m_LocalRotation: {x: 0.174056, y: 0.5593237, z: -0.1214928, w: 0.8013121}
-  m_LocalPosition: {x: 22.685686, y: 13.324173, z: 26.245193}
+  m_LocalPosition: {x: 6.381275, y: 13.494905, z: 23.6452}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -7853,3 +8297,6 @@ SceneRoots:
   - {fileID: 1188099537}
   - {fileID: 2016468627}
   - {fileID: 251419659}
+  - {fileID: 1723577625}
+  - {fileID: 1032708693}
+  - {fileID: 975655753}

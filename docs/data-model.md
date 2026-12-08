@@ -19,5 +19,6 @@
 ## Mission log (evaluation)
 
 To report the success metrics, `server.py` appends one line per tick to `runs/<mission_id>.jsonl`
-(git-ignored): tick, coverage per zone, collisions, detections, events. Ground truth of the target
-position is written by Unity at the end to compare.
+(git-ignored): tick, coverage per zone, collisions, detections, events. Unity writes the ground
+truth (every **Person** with `id`, `position`, `is_target`, `appearance`) to
+`runs/<mission_id>_truth.json` when the mission starts (`GroundTruthRecorder`, forest scene).
