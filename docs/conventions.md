@@ -57,11 +57,12 @@ Code, comments, docs, commit messages and PRs in **English**. Team chat in any l
 
 | Scene | Owner | Status |
 |---|---|---|
-| `BosqueNocturno.unity` (search environment, formerly proposed as `Main.unity`) | Eliab | Pending Eliab's confirmation in #35 |
+| `Experiments/BosqueNocturno_Colisiones.unity` (search environment driven by `server.py`, build entry point) | Eliab | Confirmed in #42 |
+| `Scenes/BosqueNocturno.unity` (scripted local presentation, no server) | Eliab | Confirmed |
 | `Integration.unity` (bridge tests) | Fabián | Confirmed for #19 |
 
-The bridge flight controller is owned by Fabián and is opt-in. Eliab retains the existing
-forest flight controller; adapting it to the bridge is tracked in #35.
+The bridge flight controller is owned by Fabián and is opt-in. Eliab owns the forest flight
+controller, which drives the forest drones through the shared bridge (#42).
 
 Others never edit a scene they don't own: build prefabs and ask the owner to place them.
 

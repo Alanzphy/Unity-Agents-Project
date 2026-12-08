@@ -21,6 +21,13 @@ namespace MavSwarm.Bridge.Tests
         public IEnumerator RetryAndStaleReplyKeepFlightAndTimeoutAppliesHover()
         {
             yield return new EnterPlayMode();
+            // Entering Play Mode reloads the domain. Closure objects created before that yield are
+            // not serialized and come back null, so the scenario starts in its own enumerator.
+            yield return Scenario();
+        }
+
+        private static IEnumerator Scenario()
+        {
             using var server = new ReplyServer();
             var root = new GameObject("HTTP test");
             root.SetActive(false);
