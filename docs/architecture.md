@@ -1,6 +1,7 @@
 # Architecture
 
-> Status: **Draft**
+> Status: **Current**: matches `main` as of 2026-12-08. Pending: consensus (#34), MAV
+> separation and zone reassignment (#45), OpenVINO runtime (#46).
 
 ## Goal
 
@@ -25,29 +26,32 @@ flowchart LR
     subgraph Python["Python 3.12 (server.py)"]
         API[HTTP API]
         Model["AgentPy model (agents/)"]
-        Vision["VisionNodes + shared OpenVINO model (vision/)"]
+        Vision["VisionNodes + shared YOLO detector (vision/)"]
     end
     Cams --> Client
     Drones --> Client
     Client -- "POST /step (state + frames)" --> API
     API -- "commands, detections, events" --> Client
+    API -- "frame + camera pose per drone" --> Vision
+    Vision -- "detections per MAV" --> Model
     API --> Model
-    Model --> Vision
 ```
 
 | Component | Responsibility | Does NOT do |
 |---|---|---|
 | Unity | World, people, physics, collisions, camera rendering, applying commands, visualization | Decide where drones go |
-| AgentPy model | Mission, zone assignment, MAV decisions, consensus, termination | Physics or rendering |
-| Vision | Person detection + matching against the description, per MAV | Movement decisions |
-| `server.py` | Single entry point: FastAPI app (ADR 0007), decodes frames, calls `model.step()` | Business logic |
+| AgentPy model | Mission, zone assignment, MAV decisions, termination; consensus (#34) | Physics or rendering |
+| Vision | Person detection + matching against the description + world position, per MAV | Movement decisions |
+| `server.py` | Single entry point: FastAPI app (ADR 0007), decodes frames, runs each drone's VisionNode, calls `model.step()`, logs each tick to `runs/` | Business logic |
 
 ## Tick model (ADR 0003)
 
 Unity owns time. Every tick (default **0.5 s** of simulation time) Unity sends the state of all
 drones plus one camera frame per drone. Python runs exactly one `model.step()` (including
 inference) and replies with commands. Unity keeps simulating with the last commands while it
-waits, so the visualization stays fluid; the cost is a small, non-deterministic delay.
+waits, so the visualization stays fluid; the cost is a small, non-deterministic delay. Measured
+with three drones and vision on CPU (Apple M3, PyTorch): a whole `/step` takes 147 ms median,
+266 ms max, 2.5 s on the first tick (loads YOLO); see `vision/README.md`.
 
 ```
 Unity tick ──POST /step──▶ decode frames ─▶ VisionNode.infer (per MAV) ─▶ model.step() ──▶ reply
@@ -57,18 +61,21 @@ Unity tick ──POST /step──▶ decode frames ─▶ VisionNode.infer (per 
 
 ## Testing each side alone
 
-- **Unity:** a mock server that returns canned replies from `docs/api.md` examples.
-- **Vision:** saved Unity frames instead of live cameras.
-- **Agents:** simulated detections instead of the real model.
+- **Unity:** `STUB_DEMO=1 uvicorn server:app` (scripted detections and protocol events) and the
+  Unity EditMode tests (mock HTTP server, `Tests/Bridge`).
+- **Vision:** `vision/tests` (fake detector, synthetic frames and camera poses).
+- **Agents:** simulated detections through `SwarmModel.apply_detections` (`agents/tests`).
 
-Integration = run `server.py`, press Play in Unity (see `setup.md`).
+Integration = run `server.py`, press Play in Unity, then `python evaluate.py runs/<id>.jsonl`
+to score the run against Unity's ground truth (see `setup.md`).
 
-## Open questions
+## Design questions
 
 - Description matching (decided, `vision/node.py`): YOLO detects `person`; `match_score` is the
   share of torso pixels in the described color, weighted by the person confidence. Only color
   words are understood today.
 - World position (decided, `docs/api.md`): ray through the bbox bottom-center at the distance
   given by the person's apparent size, so no terrain model is needed.
-- Collision avoidance: Unity physics only detects; avoidance logic in MAV agents (separation
-  rule) vs local steering in Unity. To be decided.
+- Collision avoidance (split): Unity brakes a drone before solid obstacles (forest trunk sweep,
+  `TreeFlightTrial`) and the MAV skips a waypoint after being held 2 s; drone-to-drone separation
+  is an agent rule (`protocol.md` P4, pending #45).

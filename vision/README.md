@@ -80,6 +80,19 @@ python -m vision.benchmark --image /path/bus.jpg --frames 30 --warmup 5 --imgsz 
 
 Prints average latency (ms) and FPS per inference size, plus how many persons it found.
 
+**In the simulation** (baseline for the OpenVINO switch, #46): whole `POST /step` with three
+drones, i.e. three 640x480 JPEG decodes + three `VisionNode.infer` + one model step, measured over
+a forest mission (61 ticks) with Ultralytics + PyTorch on CPU (Apple M3):
+
+| | ms |
+|---|---|
+| first tick (loads YOLO once) | 2462 |
+| median | 147 |
+| p90 | 176 |
+| max | 266 |
+
+Unity sends a tick every 500 ms, so the server keeps up (0 ticks over 500 ms).
+
 ## Tests
 
 ```bash
