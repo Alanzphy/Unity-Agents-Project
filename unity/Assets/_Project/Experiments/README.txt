@@ -1,10 +1,18 @@
-Night forest collision trial
+Night forest AgentPy scene
 
 Open BosqueNocturno_Colisiones.unity. Set the server address and mission
 description on Search Area Origin and the drone count on the swarm manager
-before pressing Play. The default server is http://127.0.0.1:8000. The
-minimum search-area corner is at world (0, 0, 0). The overview and drone
-displays work as in the local presentation.
+before pressing Play. From the repository root, start `uvicorn server:app`
+with the Python 3.12 environment active. The default address is
+http://127.0.0.1:8000. This is the forest build entry point. The local demo
+is available in Assets/_Project/Scenes/BosqueNocturno.unity.
+
+The mission's XZ bounds start at Search Area Origin, which is at (0, 0, 0)
+in this scene. The area spans 41.32 by 41.62 m. The floor and patrol ceiling
+are offsets from that origin (-5 m and +37 m). The server uses the ceiling
+to clamp its world patrol altitude in this scene. Display 1 is the overview,
+Displays 2–4 are the drone cameras, and Display 5 is the fixed view of Andrew
+with the default three drones.
 
 Tree Trunk Colliders contains solid capsules based on the pack's trunk
 footprints, covering the search area plus a four-meter margin. Unity sweeps the
@@ -13,10 +21,14 @@ including the ground and any rocks or walls with colliders. If blocked, the
 drone holds position until a clear movement command arrives. Branches without
 colliders and drone-to-drone separation are outside this trial.
 
-AgentPyFlightClient uses POST /mission and POST /step from docs/api.md. It
-sends world-space pose, velocity, contact status and 640x480 JPEG frames, and
-executes goto, hover and return_home. Battery stays at 1.0 for this scene.
-The drones hold position while waiting for the first server command.
+The forest adapter uses the team's BridgeClient for POST /mission and POST /step
+and BridgeDrone for 640x480 JPEG frames and telemetry. TreeFlightTrial remains
+the movement controller and applies goto, hover and return_home. Each drone
+saves its own starting pose when the mission begins. On return_home it flies
+toward that position with the same collision checks. The terminal reply is
+applied before the bridge stops sending ticks, so the return keeps running.
+The server is responsible for sending return_home on not_found; the current
+real model sends hover. The drones start stationary while waiting for orders.
 
 AgentPy handoff
 
@@ -28,6 +40,4 @@ and omit it when there is no active risk. AgentPy can respond with an existing
 goto command for a clear waypoint, then resume the interrupted leg. Unity's
 collided field describes overlap with a solid collider and stays false when
 the drone stops in time. The risk object is a proposal for docs/api.md and
-both implementations when the Python server is ready.
-
-The original scene remains the build entry point.
+both implementations once the team agrees on the contract.

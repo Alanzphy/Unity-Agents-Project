@@ -23,22 +23,23 @@ three simple drones. See [acceptance steps](Assets/_Project/Scenes/Integration-R
 for the real model, demo mode, protocol fixture and camera checks. This scene is
 separate from the forest and does not change the build entry point.
 
-## AgentPy collision trial
+## AgentPy forest scene
 
-Open the [collision trial scene](Assets/_Project/Experiments/BosqueNocturno_Colisiones.unity)
-and press **Play**. The drones start stationary and move when the AgentPy server
-sends a `goto` command. Unity renders the flight and holds a drone in place if
-it predicts a collision. AgentPy chooses the next waypoint and sends it in a
-new `goto` command.
+The forest build opens `Assets/_Project/Experiments/BosqueNocturno_Colisiones.unity`.
+Run `uvicorn server:app` with the Python 3.12 environment active, then open the
+scene and press **Play**. The drones start stationary and move when the AgentPy
+server sends a `goto` command. Unity holds a drone in place if it predicts a
+collision and resumes on a clear command. Each drone can return to its own
+starting position on `return_home`, including in the terminal reply.
 
-Unity registers the mission with HTTP `POST /mission` and exchanges drone
-state and movement commands through `POST /step`. See the [API contract](../docs/api.md).
+The forest uses the shared `BridgeClient` to register the mission with
+`POST /mission` and exchange camera frames, state and commands through
+`POST /step`. See the [API contract](../docs/api.md).
 
-The predicted collision is already available in Unity. Sending the warning
-in `/step` still requires agreeing on a field and updating the Unity client
-and the Python server together. The existing `collided` field reports actual
-contact. Braking and resuming flight on a new command were verified in
-Play Mode with a mock HTTP server. See the [integration notes](Assets/_Project/Experiments/README.txt).
+The current API reports actual contact in `collided`. Sending a predicted
+collision requires an agreed contract update on both sides. The AgentPy server
+also needs to send `return_home` when a real mission ends `not_found`. See the
+[forest setup and integration notes](Assets/_Project/Experiments/README.txt).
 
 ## Project files
 

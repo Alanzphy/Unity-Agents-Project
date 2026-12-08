@@ -23,6 +23,7 @@ namespace MavSwarm.Bridge
 
         public string MissionId { get; private set; }
         public IReadOnlyList<BridgeDrone> Drones => drones;
+        public event Action<string, string, Vector3?> ProtocolEventReceived;
         internal BridgeWire.Zone[] Zones { get; private set; } = Array.Empty<BridgeWire.Zone>();
         internal event Action MissionStarted;
         internal event Action<BridgeWire.StepReply> ReplyReceived;
@@ -32,6 +33,14 @@ namespace MavSwarm.Bridge
             drones = fleet;
             areaMin = min;
             areaMax = max;
+        }
+
+        public void ConfigureConnection(string url, string missionDescription, float interval, float limit)
+        {
+            serverUrl = url;
+            description = missionDescription;
+            tickInterval = interval;
+            timeLimit = limit;
         }
 
         private void OnEnable() => StartCoroutine(RunMission());
@@ -117,6 +126,11 @@ namespace MavSwarm.Bridge
                         Warn($"Ignoring invalid command or unknown drone: {message?.drone_id} / {message?.type}.");
                 }
                 ReplyReceived?.Invoke(reply);
+                if (ProtocolEventReceived != null)
+                    foreach (var message in reply.events)
+                        if (message != null)
+                            ProtocolEventReceived(message.type, message.from,
+                                BridgeWire.TryVector(message.position, out var position) ? position : null);
                 // Keep ticking after found: the demo server deliberately runs repeated cycles.
                 if (reply.mission.status is "timeout" or "not_found") yield break;
             }
