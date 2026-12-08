@@ -7,8 +7,12 @@ Usage from server.py (never ``model.run()``)::
     zones = model.start_mission(mission)              # POST /mission
     ...
     model.apply_unity_state(step_request_as_dict)     # POST /step
+    model.apply_detections({"mav-1": [...], ...})     # from each MAV's VisionNode
     model.sim_step()
     reply = model.collect_reply()
+
+Protocol events for Unity (``events[]`` in docs/api.md) are added with ``model.emit(event)``
+during the step; ``collect_reply`` returns the ones emitted in the current tick.
 """
 
 from __future__ import annotations
@@ -19,7 +23,7 @@ from typing import Any
 import agentpy as ap
 
 from agents.central_control import CONTROL_ID, CentralControl
-from agents.domain import MissionDescription, Vec3, Zone
+from agents.domain import Detection, MissionDescription, Vec3, Zone
 from agents.mav import MAV
 
 
@@ -29,6 +33,7 @@ class SwarmModel(ap.Model):
         self.mavs = ap.AgentList(self, [MAV(self, drone_id=i) for i in self.p["drone_ids"]])
         self.tick = 0
         self.sim_time = 0.0
+        self.events: list[dict[str, Any]] = []  # emitted during the current tick
 
     def mav(self, drone_id: str) -> MAV:
         return next(m for m in self.mavs if m.drone_id == drone_id)
@@ -46,6 +51,7 @@ class SwarmModel(ap.Model):
         self.sim_time = state["sim_time"]
         for mav in self.mavs:
             mav.sim_time = self.sim_time
+            mav.receive_detections([])  # replaced by apply_detections when vision runs
         known = {m.drone_id for m in self.mavs}
         for drone in state["drones"]:
             if drone["id"] in known:
@@ -56,7 +62,17 @@ class SwarmModel(ap.Model):
                     drone["collided"],
                 )
 
+    def apply_detections(self, detections: Mapping[str, list[Detection]]) -> None:
+        """Give each MAV the detections of its VisionNode for this tick (call before sim_step)."""
+        for drone_id, found in detections.items():
+            self.mav(drone_id).receive_detections(found)
+
+    def emit(self, event: dict[str, Any]) -> None:
+        """Queue one protocol event (docs/api.md ``events[]``) for this tick's reply."""
+        self.events.append(event)
+
     def step(self) -> None:
+        self.events = []
         self.mavs.step()
         self._deliver()  # status reports reach CentralControl
         self.control.step(self.sim_time)
@@ -72,7 +88,7 @@ class SwarmModel(ap.Model):
             sender.outbox = []
 
     def collect_reply(self) -> dict[str, Any]:
-        """Build the ``POST /step`` response body (docs/api.md). No detections/events yet."""
+        """Build the ``POST /step`` response body (docs/api.md)."""
         commands = []
         for mav in self.mavs:
             cmd = mav.next_command()
@@ -83,8 +99,18 @@ class SwarmModel(ap.Model):
         return {
             "tick": self.tick,
             "commands": commands,
-            "detections": [],
-            "events": [],
+            "detections": [
+                {
+                    "drone_id": d.drone_id,
+                    "bbox": list(d.bbox),
+                    "confidence": d.confidence,
+                    "match_score": d.match_score,
+                    "world_position": d.world_position.to_list(),
+                }
+                for m in self.mavs
+                for d in m.detections
+            ],
+            "events": list(self.events),
             "mission": {
                 "status": str(self.control.status),
                 "coverage": self.control.coverage,

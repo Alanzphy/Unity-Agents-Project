@@ -1,4 +1,4 @@
-from agents.domain import Bounds, MissionDescription, Vec3
+from agents.domain import Bounds, Detection, MissionDescription, Vec3
 from agents.model import SwarmModel
 from agents.params import PATROL_ALTITUDE
 
@@ -82,3 +82,40 @@ def test_timeout() -> None:
     replies = _run(_start(time_limit=5.0), 100)
     assert replies[-1]["mission"]["status"] == "timeout"
     assert replies[-1]["tick"] == 10
+
+
+def _state(tick: int) -> dict:
+    return _fake_unity(None, dict(zip(IDS, STARTS, strict=True)), tick, None)
+
+
+def test_detections_reach_their_mav_and_the_reply_for_one_tick_only() -> None:
+    model = _start()
+    seen = Detection("mav-2", 0, (10, 20, 30, 40), 0.8, 0.7, Vec3(20, 105, 180))
+    model.apply_unity_state(_state(0))
+    model.apply_detections({"mav-2": [seen]})
+    model.sim_step()
+    assert model.mav("mav-2").detections == [seen] and model.mav("mav-1").detections == []
+    assert model.collect_reply()["detections"] == [
+        {
+            "drone_id": "mav-2",
+            "bbox": [10, 20, 30, 40],
+            "confidence": 0.8,
+            "match_score": 0.7,
+            "world_position": [20.0, 105.0, 180.0],
+        }
+    ]
+    model.apply_unity_state(_state(1))  # next tick without vision output
+    model.sim_step()
+    assert model.collect_reply()["detections"] == []
+
+
+def test_emitted_events_are_sent_in_the_current_tick_only() -> None:
+    model = _start()
+    model.apply_unity_state(_state(0))
+    model.sim_step()
+    event = {"type": "confirm_request", "from": "mav-2", "position": [20.0, 105.0, 180.0]}
+    model.emit(event)
+    assert model.collect_reply()["events"] == [event]
+    model.apply_unity_state(_state(1))
+    model.sim_step()
+    assert model.collect_reply()["events"] == []
