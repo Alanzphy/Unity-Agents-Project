@@ -22,7 +22,11 @@ Unity (cameras, physics) --POST /step every 0.5 s--> server.py (AgentPy + Vision
        +------------------ commands, detections, events ---------+
 ```
 
-## Quick start
+## Run the demo
+
+[docs/demo.md](docs/demo.md): start the server, press Play in the forest scene, score the run.
+
+## Quick start (team)
 
 See [docs/setup.md](docs/setup.md). Short version:
 

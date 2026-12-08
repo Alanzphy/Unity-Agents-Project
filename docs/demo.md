@@ -1,0 +1,115 @@
+# Run the demo
+
+> Status: **Current** (`main`, 2026-12-08). Until the consensus lands (#34) a mission ends
+> `not_found` even though the drones see and match the target; with #34 it ends `found`.
+
+Three drones search a night forest for "a person with an orange jacket". Unity renders the world
+and the drone cameras; Python (`server.py`) runs the swarm agents (AgentPy) and person detection
+(YOLO) once per 0.5 s tick.
+
+![The four people in the forest scene: the target in the orange jacket (far left) and three distractors](images/forest-overview.jpg)
+
+## What you need
+
+| | Version |
+|---|---|
+| Unity | **6000.3.29f1** exactly (Unity Hub) |
+| Python | 3.12 ([uv](https://docs.astral.sh/uv/) installs it for you) |
+| Git LFS | any recent ([git-lfs.com](https://git-lfs.com)): terrain, textures and models are LFS files |
+| Internet | first run only: Python packages and the YOLO weights (`yolo11n.pt`, 5.4 MB) download automatically |
+
+## 1. Get the code
+
+```bash
+git lfs install
+git clone https://github.com/Alanzphy/Unity-Agents-Project.git
+cd Unity-Agents-Project
+git lfs pull          # in case the clone ran before Git LFS was installed
+```
+
+## 2. Start the Python side
+
+```bash
+uv venv --python 3.12 .venv
+uv pip install -r requirements.txt     # large: includes PyTorch
+.venv/bin/uvicorn server:app           # Windows: .venv\Scripts\uvicorn server:app
+```
+
+It listens on `http://127.0.0.1:8000`. Leave it running.
+
+## 3. Start Unity
+
+1. Unity Hub -> **Add project from disk** -> the `unity/` folder (not the repo root). The first
+   import takes a few minutes.
+2. Open `Assets/_Project/Experiments/BosqueNocturno_Colisiones.unity` (also the build's first
+   scene).
+3. Press **Play**. On macOS keep the Unity window in front: a background editor pauses Play Mode
+   and no ticks reach the server.
+
+## 4. What you should see
+
+| Time | What happens |
+|---|---|
+| 0 s | Unity sends `POST /mission`; the server splits the forest into 3 zones. The first tick takes about 2.5 s (YOLO loads); the drones wait in place |
+| 0-6 s | Each drone climbs straight up to the patrol altitude (y 37, above the canopy) |
+| 6-30 s | Each drone sweeps its zone in lanes 10 m apart. Their cameras detect the people under the forest spotlights; the target gets `match_score` about 1.0, the distractors 0 |
+| about 30 s | All zones covered: the mission ends and the drones hover (`not_found` until #34; with #34 a drone asks another to verify, they vote and the mission ends `found`) |
+
+Unity displays (Game view -> **Display** menu):
+
+| Display | Shows |
+|---|---|
+| Display 1 | Ground view of the search area |
+| Displays 2-4 | The camera of each drone (the frames that go to YOLO) |
+| Display 5 | Fixed view of the target, for the confirmation |
+
+What one drone sends and what vision makes of it (boxes and scores drawn from the server's reply
+for that tick):
+
+![Drone camera frame: the target is matched (orange box, match 1.00) and a distractor is not (match 0.00)](images/drone-view.jpg)
+
+## 5. Score the run
+
+After the drones stop, from the repo root:
+
+```bash
+.venv/bin/python evaluate.py runs/m-001.jsonl
+```
+
+It compares the server's log with where Unity placed each person (`runs/m-001_truth.json`).
+Example on `main` today:
+
+```
+status      not_found (no confirmed target)
+duration    32.5 s, 62 ticks
+coverage    100%  zone-1 100%  zone-2 100%  zone-3 100%
+collisions  0 ticks (max 0 at once)
+target      first matched at 3.2 s
+confirmed   none
+sightings (matched = match_score >= 0.5):
+  person-1  TARGET orange jacket       seen  10, matched  10, median error 1.74 m
+  person-2  blue jacket                seen   6, matched   0, median error 2.26 m
+  person-3  white jacket               seen   3, matched   0, median error 0.15 m
+  person-4  olive jacket               seen   2, matched   0, median error 0.82 m
+  none      no person (trees, drones)  seen   7, matched   0
+```
+
+Mission ids restart at `m-001` every time the server starts, so each server start overwrites the
+previous run.
+
+## Scripted demo (no vision)
+
+`STUB_DEMO=1 .venv/bin/uvicorn server:app` replaces the agents and vision with a scripted reply:
+drones fly to their zone centers and every 10 s one of them "detects" someone, the others vote and
+the target is confirmed. Useful to see the protocol events without waiting for a real search.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Console: `Failed to load 'Assets/_Project/Terrain/TerrenoBosque.asset'`, grey ground, pink or missing textures | Git LFS files are still pointers | `git lfs install && git lfs pull`, then click Unity's window to reimport |
+| Drones never move | Server not running, or Unity is in the background (macOS) | Start `uvicorn server:app`; bring Unity to the front |
+| Console: server no longer recognizes the mission (409) | The server restarted during Play | Stop and press Play again |
+| First tick is slow | YOLO loads on the first frame (about 2.5 s; on the very first run it also downloads) | Wait; later ticks take about 150 ms |
+
+More detail for the team: [setup.md](setup.md). How it works: [architecture.md](architecture.md).
