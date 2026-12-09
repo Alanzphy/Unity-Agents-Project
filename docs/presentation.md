@@ -149,8 +149,8 @@ The guide requires four elements, readable in under 10 s.
   forest frames.
 - **Own evaluation:** labeled test set of about 60 real frames from the forest scene (synthetic
   Unity captures, ground truth from Unity) -> Precision, Recall and mAP@50 for `person`, plus
-  target vs distractor matching (last run: target matched 10/10, distractors 0). _TBD_ final
-  numbers.
+  target vs distractor matching. Result: Precision 0.81, Recall 0.66, mAP@50 0.75; in the final
+  run the target matched 39 of 42 sightings, the distractors 0 of 115.
 - **Visual:** the 2-3 metrics + `drone-view.jpg` as a real detection example.
 
 ### 7. OpenVINO optimization pipeline (Ari, 1:00)
@@ -208,14 +208,14 @@ Three cards, Problem -> Root cause -> Solution:
 |---|---|---|
 | The drones could not see anyone | With FOV 67 deg from 37 m a person is about 8 px, and nobody is visible under the canopy | Measured 5 clearings x 4 angles with YOLO: FOV 40 deg, tilted 50 deg, people in clearings -> detected at all 5 |
 | Person position estimated badly | Uneven terrain (y -3.7 to 10.2 m) and, seen from above, a person spans about 30% more pixels because of body depth -> distance underestimated (x0.75) | Height x cos + depth x sin model, no terrain map -> median error from 3.7 m to 1.7 m |
-| False matches by color at night | Night light tints everything blue; orange looks rust-brown | HSV ranges calibrated on real forest frames, torso only -> target 10/10, distractors 0 matches |
+| False matches by color at night | Night light tints everything blue; orange looks rust-brown | HSV ranges calibrated on real forest frames, torso only -> target 39 of 42, distractors 0 matches (final run) |
 
 ### 11. Conclusions, impact and scalability (Mirka, 1:00)
 
-- **Three cards** (final numbers _TBD_):
+- **Three cards** (OpenVINO numbers _TBD_ until the Intel benchmark):
   1. "N x more FPS with OpenVINO on Intel CPU/iGPU, losing X points of mAP" (slide 8)
-  2. "100% coverage, 0 collisions, target confirmed in N s"
-  3. "Target matched 10/10, 0 false matches with distractors, position error about 1.7 m"
+  2. "Found in 20 s, 2 drones agreed, 0 collisions" (final run: confirmed at 19.7 s)
+  3. "0 false matches, 3 other people never confused, target located within 0.3 m"
 - **Roadmap to real hardware:**
   - Vision on the NPU of Intel Core Ultra, on board each drone
   - Agents on real drones with ROS 2 (same logic, a different "Unity")

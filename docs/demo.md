@@ -50,7 +50,7 @@ It listens on `http://127.0.0.1:8000`. Leave it running.
 
 | Time | What happens |
 |---|---|
-| 0 s | Unity sends `POST /mission`; the server splits the forest into 3 zones. The first tick loads the OpenVINO model (about 2 s); the drones wait in place |
+| 0 s | Unity sends `POST /mission`; the server splits the forest into 3 zones. The first tick compiles the OpenVINO model (about 1.5 s); the drones wait in place |
 | 0-6 s | Each drone climbs straight up to the patrol altitude (y 37, above the canopy) |
 | 6-20 s | Each drone sweeps its zone in lanes 10 m apart. Their cameras detect the people under the forest spotlights; the target gets `match_score` about 1.0, the distractors 0 |
 | about 7-20 s | A drone that matches the target asks another to verify (`confirm_request`, 7.3 s in the run below); the verifier flies to a viewpoint, votes yes and the target is confirmed (19.6 s); the mission ends `found` (20.1 s) and the drones keep hovering. Drones that pass close to each other separate in altitude layers 3.5 m apart, going down from the 37 m ceiling (smallest distance between drones in that run: 6.9 m) |
@@ -131,6 +131,6 @@ the target is confirmed. Useful to see the protocol events without waiting for a
 | Console: `Failed to load 'Assets/_Project/Terrain/TerrenoBosque.asset'`, grey ground, pink or missing textures | Git LFS files are still pointers | `git lfs install && git lfs pull`, then click Unity's window to reimport |
 | Drones never move | Server not running, or Unity is in the background (macOS) | Start `uvicorn server:app`; bring Unity to the front |
 | Console: server no longer recognizes the mission (409) | The server restarted during Play | Stop and press Play again |
-| First tick is slow | YOLO loads on the first frame (about 2.5 s; on the very first run it also downloads) | Wait; later ticks take about 150 ms |
+| First tick is slow | The OpenVINO model is compiled on the first frame (about 1.5 s) | Wait; later ticks take about 80 ms |
 
 More detail for the team: [setup.md](setup.md). How it works: [architecture.md](architecture.md).
