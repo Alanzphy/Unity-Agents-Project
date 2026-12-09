@@ -3,6 +3,7 @@
 | Doc | Content | Status |
 |---|---|---|
 | [demo.md](demo.md) | Run the demo end to end and score it | Current |
+| [presentation.md](presentation.md) | Final presentation: slide-by-slide plan, presenters, pending items | Plan |
 | [architecture.md](architecture.md) | Components, how they connect, tick model | Current |
 | [agents.md](agents.md) | Agents in the system and their relationships (deliverable) | Current |
 | [class-diagram.md](class-diagram.md) | Class diagram (deliverable) | Current |
