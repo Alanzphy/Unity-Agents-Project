@@ -1,6 +1,6 @@
 # 0008 — Ultralytics runtime for the vision prototype
 
-- Status: Accepted
+- Status: Superseded by [ADR 0009](0009-openvino-runtime.md) (2026-12-08)
 - Date: 2026-12-01
 - Amends: ADR 0004 (runtime backend only)
 

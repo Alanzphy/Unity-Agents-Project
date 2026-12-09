@@ -1,7 +1,7 @@
 # Architecture
 
 > Status: **Current**: matches `main` as of 2026-12-08. Pending: consensus (#34), MAV
-> separation and zone reassignment (#45), OpenVINO runtime (#46).
+> separation and zone reassignment (#45).
 
 ## Goal
 
