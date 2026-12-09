@@ -171,6 +171,8 @@ class MAV(ap.Agent):
         elif action == "confirmation_closed":
             position = msg.content["position"]
             self.open_position = None
+            if msg.content["result"] == "confirmed":
+                self.mission_over = True  # found: no new confirmation before mission_end arrives
             if msg.content["result"] == "false_positive":
                 self.false_positives.append(position)
             if self.verification is not None and self.verification.position == position:
@@ -364,6 +366,7 @@ class MAV(ap.Agent):
         assert c is not None
         votes = votes or []
         if result == "confirmed":
+            self.mission_over = True  # found: no new confirmation before mission_end arrives
             self.model.emit(
                 {
                     "type": "target_confirmed",

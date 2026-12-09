@@ -33,6 +33,14 @@ def _person_is_there(model: SwarmModel, tick: int) -> dict[str, list[Detection]]
     return found
 
 
+def _detector_keeps_seeing(model: SwarmModel, tick: int) -> dict[str, list[Detection]]:
+    """Like the forest run: after the first detection the detector sees the person every tick."""
+    found = _person_is_there(model, DETECT_TICK) if tick >= DETECT_TICK else {}
+    if tick > DETECT_TICK:
+        found["mav-1"] = [_seen("mav-1", tick)]
+    return found
+
+
 def _run(model: SwarmModel, ticks: int, vision: Vision, hold_verifier: bool = False) -> list:
     """Run until the mission ends or one tick after a false_positive.
 
@@ -123,3 +131,20 @@ def test_no_vote_before_timeout_counts_as_false_positive() -> None:
     assert "false_positive" in types
     assert all(_back_to_patrol(m) for m in model.mavs)
     assert replies[-1]["mission"]["status"] == "searching"
+
+
+def test_nothing_new_after_target_confirmed() -> None:
+    model = _start()
+    replies = _run(model, 400, _detector_keeps_seeing)
+    assert replies[-1]["mission"]["status"] == "found"
+    for tick in range(5):  # keep ticking after found, the detector still sees the person
+        model.apply_unity_state(
+            _fake_unity(model, dict(zip(IDS, STARTS, strict=True)), 1000 + tick, None)
+        )
+        model.apply_detections({"mav-1": [_seen("mav-1", 1000 + tick)]})
+        model.sim_step()
+        replies.append(model.collect_reply())
+    types = _types(replies)
+    after = types[types.index("target_confirmed") + 1 :]
+    assert after == ["mission_end"]
+    assert types.count("confirm_request") == 1
