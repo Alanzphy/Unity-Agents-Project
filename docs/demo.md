@@ -77,7 +77,7 @@ After the drones stop, from the repo root:
 ```
 
 It compares the server's log with where Unity placed each person (`runs/m-001_truth.json`).
-Example on `main` today (server on the OpenVINO FP16 model, Apple M3):
+Example run (Apple M3, server on the OpenVINO FP16 IR):
 
 ```
 status      found (SUCCESS)

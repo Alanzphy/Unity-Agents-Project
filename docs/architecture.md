@@ -50,9 +50,9 @@ drones plus one camera frame per drone. Python runs exactly one `model.step()` (
 inference) and replies with commands. Unity keeps simulating with the last commands while it
 waits, so the visualization stays fluid; the cost is a small, non-deterministic delay. Measured
 with three drones and vision on CPU (Apple M3, PyTorch): a whole `/step` takes 147 ms median,
-266 ms max, 2.5 s on the first tick (loads YOLO); see `vision/README.md`. With the OpenVINO FP16 IR
-(server default, ADR 0009) the same `/step` takes about 78 ms, 1.4 s on the first tick (compiles
-the model).
+266 ms max, 2.5 s on the first tick (loads YOLO); see `vision/README.md`. With OpenVINO (ADR 0009) the
+same `/step` takes about 78 ms with the FP16 IR on the Apple M3 and 106 ms median with the INT8
+IR (server default) on the Intel i7-10750H.
 
 ```
 Unity tick ──POST /step──▶ decode frames ─▶ VisionNode.infer (per MAV) ─▶ model.step() ──▶ reply

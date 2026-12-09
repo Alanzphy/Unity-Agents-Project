@@ -2,7 +2,7 @@
 
 YOLO person detection. Rules: [AGENTS.md](AGENTS.md).
 
-> **Runtime: OpenVINO (ADR 0009).** Inference loads the committed IR (`yolo11n_openvino_model/`)
+> **Runtime: OpenVINO (ADR 0009).** Inference loads the committed INT8 IR (`yolo11n_int8_openvino_model/`)
 > once and compiles it once; every `VisionNode` shares that one detector (ADR 0004).
 > Ultralytics + PyTorch remains only for training, export and the benchmark comparison.
 
@@ -137,6 +137,21 @@ the rule "INT8 only if it loses at most 2 points of mAP@50 against PyTorch, else
 `results.json`, `results.md` and `latency.png` to `runs/benchmark/<host>-<time>/`. Missing models
 or devices are skipped and listed.
 
+Result on the target machine (Intel i7-10750H, UHD Graphics iGPU, 16 GB, Windows 11; 60 frames,
+96 people):
+
+| Setup | Avg ms | p95 ms | FPS | Precision | Recall | mAP@50 | Size MB |
+|---|---|---|---|---|---|---|---|
+| PyTorch CPU | 58.1 | 69.2 | 17.2 | 0.836 | 0.637 | 0.753 | 5.6 |
+| FP16 CPU | 54.2 | 80.0 | 18.4 | 0.823 | 0.677 | 0.756 | 5.7 |
+| FP16 GPU | 25.7 | 27.6 | 38.9 | 0.807 | 0.698 | 0.763 | 5.7 |
+| INT8 CPU | 29.8 | 34.8 | 33.5 | 0.846 | 0.698 | 0.768 | 3.4 |
+| INT8 GPU | 29.5 | 31.6 | 33.9 | 0.854 | 0.656 | 0.763 | 3.4 |
+
+Full `POST /step` with 3 drones, median: PyTorch 225 ms, FP16 149 ms, INT8 106 ms (0 of 40 over
+500 ms). OpenVINO FP16 on the iGPU is 2.26x PyTorch CPU; INT8 gains 1.5 points of mAP@50, so the
+rule picks INT8, the server default.
+
 ## Tests
 
 ```bash
@@ -157,11 +172,10 @@ Tests use a fake model (no weights, no network); the real end-to-end run is the 
 
 ## Model files
 
-- Inference runs an OpenVINO IR committed at the repo root: `yolo11n_openvino_model/` (FP16, the
-  server default) and `yolo11n_int8_openvino_model/` (INT8, post-training quantization with
-  `nncf`, calibrated on the 60 `calib/` frames of the forest test set). `.bin` through Git LFS,
-  `.xml` and `metadata.yaml` as plain Git. `YOLO_MODEL=yolo11n_int8_openvino_model` runs the
-  server on INT8.
+- Inference runs an OpenVINO IR committed at the repo root: `yolo11n_int8_openvino_model/` (INT8, the
+  server default: post-training quantization with `nncf`, calibrated on the 60 `calib/` frames of
+  the forest test set) and `yolo11n_openvino_model/` (FP16). `.bin` through Git LFS, `.xml` and
+  `metadata.yaml` as plain Git. `YOLO_MODEL=yolo11n_openvino_model` runs the server on FP16.
 - `.pt` weights and datasets are not committed; `yolo11n.pt` (~5.4 MB) downloads automatically
   on first use and is git-ignored.
 - Regenerate the IRs from `yolo11n.pt` and commit them again (INT8 needs the forest test set,

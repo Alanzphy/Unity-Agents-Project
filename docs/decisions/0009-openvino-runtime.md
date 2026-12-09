@@ -39,7 +39,8 @@ yolo export model=yolo11n.pt format=openvino int8=True data=runs/forest_testset/
 
 Which one the system runs follows the rule in `vision/forest_benchmark.py`: INT8 only if it loses
 at most 2 points of mAP@50 against PyTorch on the forest test set, measured on the Intel target
-machine; otherwise FP16.
+machine; otherwise FP16. On that machine (Intel i7-10750H) INT8 scored 0.768 mAP@50 against
+PyTorch's 0.753, so **the server runs the INT8 IR by default** (`YOLO_MODEL` selects FP16).
 
 ## Consequences
 
@@ -52,7 +53,10 @@ machine; otherwise FP16.
 - The detector compiles once at startup; nodes never compile per frame or per node.
 - `nncf` is pinned (`requirements.in`); resolving it moved `networkx` from 3.7 to 3.6.1, a
   transitive dependency of PyTorch. First check on the forest test set (Apple M3, CPU): INT8
-  mAP@50 0.772 vs PyTorch 0.748; the Intel numbers come from the benchmark run.
+  mAP@50 0.772 vs PyTorch 0.748.
+- Forest benchmark on the Intel i7-10750H (60 frames): PyTorch CPU 58.1 ms per frame, FP16 CPU
+  54.2, FP16 iGPU 25.7 (2.26x), INT8 CPU 29.8, INT8 iGPU 29.5; full `/step` with 3 drones 225 ms
+  (PyTorch) -> 106 ms (INT8). Table in `vision/README.md`.
 
 ## Rejected alternatives
 
