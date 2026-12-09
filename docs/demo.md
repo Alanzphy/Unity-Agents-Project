@@ -59,7 +59,7 @@ Unity displays (Game view -> **Display** menu):
 
 | Display | Shows |
 |---|---|
-| Display 1 | Ground view of the search area, with the HUD: mission, status, coverage, collisions, a yellow marker per detection and the protocol events |
+| Display 1 | Ground view of the search area, with the HUD: mission, status, coverage, collisions, a yellow marker per detection, the protocol events, and in the bottom-right corner the frame one drone sent with its boxes (orange = matches the description) |
 | Displays 2-4 | The camera of each drone (the frames that go to YOLO) |
 | Display 5 | Fixed view of the target, for the confirmation |
 

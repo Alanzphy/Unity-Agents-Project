@@ -27,6 +27,8 @@ namespace MavSwarm.Bridge
         internal BridgeWire.Zone[] Zones { get; private set; } = Array.Empty<BridgeWire.Zone>();
         internal event Action MissionStarted;
         internal event Action<BridgeWire.StepReply> ReplyReceived;
+        /// <summary>Drone states (frames included) of the tick whose reply was received last.</summary>
+        internal BridgeWire.DroneState[] SentStates { get; private set; }
 
         public void Configure(BridgeDrone[] fleet, Vector3 min, Vector3 max)
         {
@@ -125,6 +127,7 @@ namespace MavSwarm.Bridge
                     if (recipient == null || !recipient.Apply(message))
                         Warn($"Ignoring invalid command or unknown drone: {message?.drone_id} / {message?.type}.");
                 }
+                SentStates = states;
                 ReplyReceived?.Invoke(reply);
                 if (ProtocolEventReceived != null)
                     foreach (var message in reply.events)
