@@ -54,8 +54,8 @@ namespace MavSwarm.Experiments
             {
                 if (piloted == null)
                 {
-                    // Sticks count only when the pad itself took control: a pad whose HID reports do not decode
-                    // (seen with a Switch Pro Controller on macOS) reads stuck stick values but no button presses.
+                    // Sticks steer only when the pad took control, so an idle or drifting pad cannot turn a
+                    // keyboard-piloted drone (seen in testing: a connected pad turned it with no key pressed).
                     usePad = padTake;
                     Take();
                 }

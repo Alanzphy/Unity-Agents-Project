@@ -115,8 +115,8 @@ order.
 | Turn | Q / E | Left stick left / right |
 | Show / hide controls | H | - (select) |
 
-The gamepad steers only after you take the drone with its own button. A Switch Pro Controller on
-macOS is detected but sends no usable input to Unity, so use the keyboard there.
+The gamepad sticks steer only after you take the drone with the gamepad's own button, so a
+connected pad you are not using cannot move a drone you fly with the keyboard.
 
 ## Scripted demo (no vision)
 
