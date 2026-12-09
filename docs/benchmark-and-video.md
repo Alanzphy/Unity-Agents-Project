@@ -58,7 +58,7 @@ The same run as the live demo, recorded once in case the live one fails.
    | 0-3 | The forest and the four people (the first tick loads YOLO) |
    | 3-8 | The three drones climb and split the zones; bottom-right panel with an orange box on the target |
    | about 8 | A drone asks to verify (`confirm_request`), the others propose |
-   | 8-17 | The verifier flies over the person and votes; HUD status `found` |
+   | 8-20 | The verifier flies over the person and votes; HUD status `found` |
    | after | The drones hover; wait 3 s before you switch to the terminal |
 
 5. When the HUD says `found`, switch to a terminal and run (stay recording):

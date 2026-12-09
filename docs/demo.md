@@ -50,10 +50,10 @@ It listens on `http://127.0.0.1:8000`. Leave it running.
 
 | Time | What happens |
 |---|---|
-| 0 s | Unity sends `POST /mission`; the server splits the forest into 3 zones. The first tick takes about 2.5 s (YOLO loads); the drones wait in place |
+| 0 s | Unity sends `POST /mission`; the server splits the forest into 3 zones. The first tick loads the OpenVINO model (about 2 s); the drones wait in place |
 | 0-6 s | Each drone climbs straight up to the patrol altitude (y 37, above the canopy) |
-| 6-17 s | Each drone sweeps its zone in lanes 10 m apart. Their cameras detect the people under the forest spotlights; the target gets `match_score` about 1.0, the distractors 0 |
-| about 7-17 s | A drone that matches the target asks another to verify (`confirm_request`, 7.5 s in the run below); the verifier flies to a viewpoint, votes yes and the target is confirmed (16.6 s); the mission ends `found` (17.1 s) and the drones keep hovering. Drones that pass close to each other separate in altitude layers 3.5 m apart, going down from the 37 m ceiling (smallest distance between drones in that run: 6.9 m) |
+| 6-20 s | Each drone sweeps its zone in lanes 10 m apart. Their cameras detect the people under the forest spotlights; the target gets `match_score` about 1.0, the distractors 0 |
+| about 7-20 s | A drone that matches the target asks another to verify (`confirm_request`, 7.3 s in the run below); the verifier flies to a viewpoint, votes yes and the target is confirmed (19.6 s); the mission ends `found` (20.1 s) and the drones keep hovering. Drones that pass close to each other separate in altitude layers 3.5 m apart, going down from the 37 m ceiling (smallest distance between drones in that run: 6.9 m) |
 
 Unity displays (Game view -> **Display** menu):
 
@@ -77,21 +77,21 @@ After the drones stop, from the repo root:
 ```
 
 It compares the server's log with where Unity placed each person (`runs/m-001_truth.json`).
-Example on `main` today:
+Example on `main` today (server on the OpenVINO FP16 model, Apple M3):
 
 ```
 status      found (SUCCESS)
-duration    41.6 s, 78 ticks
-coverage    46%  zone-1 56%  zone-2 60%  zone-3 33%
+duration    30.4 s, 57 ticks
+coverage    57%  zone-1 78%  zone-2 78%  zone-3 36%
 collisions  0 ticks (max 0 at once)
-target      first matched at 3.9 s
-confirmed   person-1 at 16.6 s, 0.6 m off, 2 votes
+target      first matched at 3.2 s
+confirmed   person-1 at 19.7 s, 0.25 m off, 2 votes
 sightings (matched = match_score >= 0.5):
-  person-1  TARGET orange jacket       seen  18, matched  13, median error 0.7 m
-  person-2  blue jacket                seen  48, matched   0, median error 1.18 m
-  person-3  white jacket               seen  56, matched   0, median error 0.34 m
-  person-4  olive jacket               seen 158, matched   0, median error 1.34 m
-  none      no person (trees, drones)  seen   8, matched   0
+  person-1  TARGET orange jacket       seen  42, matched  39, median error 0.24 m
+  person-2  blue jacket                seen   5, matched   0, median error 2.58 m
+  person-3  white jacket               seen  39, matched   0, median error 3.84 m
+  person-4  olive jacket               seen  71, matched   0, median error 1.67 m
+  none      no person (trees, drones)  seen  11, matched   0
 ```
 
 Mission ids restart at `m-001` every time the server starts, so each server start overwrites the
