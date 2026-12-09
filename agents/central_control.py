@@ -25,6 +25,8 @@ CONTROL_ID = "control"
 _MAX_EXACT_ASSIGNMENT = 8
 """Up to this many drones the optimal assignment is found by brute force (8! = 40320)."""
 
+_ENDED = (MissionStatus.FOUND, MissionStatus.NOT_FOUND, MissionStatus.TIMEOUT)
+
 _DIRECTION_PATTERN = re.compile(r"\b(north|south|east|west)", re.IGNORECASE)
 
 
@@ -129,6 +131,7 @@ class CentralControl(ap.Agent):
         self.outbox: list[Message] = []
         self.inbox: list[Message] = []
         self.finished: set[str] = set()  # MAVs that finished their path
+        self.ended = False  # mission_end already sent
 
     def partition_area(self, n: int) -> list[Bounds]:
         if self.mission is None:
@@ -147,6 +150,7 @@ class CentralControl(ap.Agent):
         self.status = MissionStatus.SEARCHING
         self.findings = []
         self.finished = set()
+        self.ended = False
         bounds = self.partition_area(len(mission.drone_ids))
         self.zones = assign_zones(bounds, mission.drone_ids, mission.drone_positions)
         self.outbox = [
@@ -165,29 +169,54 @@ class CentralControl(ap.Agent):
         return sum(w * z.coverage for w, z in zip(weights, self.zones, strict=True)) / total
 
     def step(self, sim_time: float) -> None:
-        """Read MAV status reports and update the mission status."""
+        """Read MAV reports (status, confirmations) and update the mission status."""
         zones = {z.drone_id: z for z in self.zones}
         for msg in self.inbox:
-            if msg.content.get("action") == "status" and msg.sender in zones:
+            action = msg.content.get("action")
+            if action == "status" and msg.sender in zones:
                 zones[msg.sender].coverage = msg.content["coverage"]
                 if msg.content.get("done"):
                     self.finished.add(msg.sender)
+            elif action == "confirmation_open" and self.status == MissionStatus.SEARCHING:
+                self.status = MissionStatus.CONFIRMING
+            elif action == "confirmation_closed":
+                self._confirmation_closed(msg.content)
         self.inbox = []
-        if self.mission is not None and self.status == MissionStatus.SEARCHING:
+        if self.mission is not None and self.status not in _ENDED:
             if sim_time >= self.mission.time_limit:
                 self.status = MissionStatus.TIMEOUT
-            elif self.zones and all(
-                z.coverage >= 1.0 or z.drone_id in self.finished for z in self.zones
+            elif (
+                self.status == MissionStatus.SEARCHING
+                and self.zones
+                and all(z.coverage >= 1.0 or z.drone_id in self.finished for z in self.zones)
             ):
                 # every zone covered, or its MAV finished its path (some cells stayed blocked)
                 self.status = MissionStatus.NOT_FOUND
-            if self.status != MissionStatus.SEARCHING:
-                self.outbox += [
-                    Message(
-                        "inform",
-                        CONTROL_ID,
-                        z.drone_id,
-                        {"action": "mission_end", "status": str(self.status)},
-                    )
-                    for z in self.zones
-                ]
+        if self.status in _ENDED and not self.ended:
+            self.ended = True
+            if hasattr(self.model, "emit"):
+                self.model.emit({"type": "mission_end"})  # only SwarmModel has events
+            self.outbox += [
+                Message(
+                    "inform",
+                    CONTROL_ID,
+                    z.drone_id,
+                    {"action": "mission_end", "status": str(self.status)},
+                )
+                for z in self.zones
+            ]
+
+    def _confirmation_closed(self, content: dict) -> None:
+        """A detector closed its confirmation (protocol P3): found, or back to searching."""
+        result, votes = content["result"], content.get("votes", [])
+        if result == "confirmed":
+            self.findings.append(Finding(content["position"], votes, self.model.tick))
+            if self.status not in _ENDED:
+                self.status = MissionStatus.FOUND
+            return
+        if result == "false_positive":
+            self.findings.append(
+                Finding(content["position"], votes, self.model.tick, "false_positive")
+            )
+        if self.status == MissionStatus.CONFIRMING:
+            self.status = MissionStatus.SEARCHING
