@@ -47,6 +47,9 @@ namespace MavSwarm.Experiments
                 fleet[i] = endpoint;
             }
 
+            if (!TryGetComponent(out ForestTeleop teleop)) teleop = gameObject.AddComponent<ForestTeleop>();
+            teleop.Configure(flight, Camera.main);
+
             if (bridge == null)
             {
                 bridge = gameObject.AddComponent<BridgeClient>();

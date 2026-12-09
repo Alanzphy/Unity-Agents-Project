@@ -23,6 +23,8 @@ namespace MavSwarm.Drones
         public string Estado => estado;
         public Color ColorEstado { get; private set; }
         public bool VueloExterno { get; set; }
+        /// <summary>Heading set by a pilot (horizontal direction). Null: face the destination.</summary>
+        public Vector3? RumboManual { get; set; }
 
         public void Enfocar(Vector3? punto) => enfoque = punto;
 
@@ -68,7 +70,7 @@ namespace MavSwarm.Drones
             float destello = Mathf.Pow(1f - Mathf.Abs(2f * fase - 1f), 3f);
             ActualizarBaliza(0.48f + 1.45f * destello);
 
-            Vector3 direccion = destino - transform.position;
+            Vector3 direccion = RumboManual ?? destino - transform.position;
             direccion.y = 0f;
             if (direccion.sqrMagnitude > 0.0025f)
             {
