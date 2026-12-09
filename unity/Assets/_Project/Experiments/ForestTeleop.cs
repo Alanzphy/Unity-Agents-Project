@@ -1,4 +1,5 @@
 using System.Text;
+using MavSwarm.Bridge;
 using MavSwarm.Drones;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -174,7 +175,9 @@ namespace MavSwarm.Experiments
 
             if (piloted != null && pip != null)
             {
-                var corner = new Rect(Screen.width - PipWidth - 12f, Screen.height - PipHeight - 12f, PipWidth, PipHeight);
+                // Above the HUD's vision panel (BridgeVisualization), which takes the bottom-right corner.
+                float above = CameraJpegCapture.Height * BridgeVisualization.FrameScale + 24f;
+                var corner = new Rect(Screen.width - PipWidth - 12f, Screen.height - PipHeight - above, PipWidth, PipHeight);
                 GUI.DrawTexture(corner, pip, ScaleMode.StretchToFill, false);
                 GUI.Label(new Rect(corner.x + 8f, corner.y + 4f, PipWidth, 24f), $"{piloted.name} camera", text);
             }
