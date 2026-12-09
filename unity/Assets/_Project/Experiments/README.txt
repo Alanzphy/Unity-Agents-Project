@@ -37,6 +37,11 @@ writes runs/forest_testset at the repository root: test/ and calib/ frames
 with YOLO labels for vision/forest_benchmark.py. A person is labeled with the
 pixels that change when Unity hides it, so canopy-hidden people are skipped.
 
+ForestTeleop (added by AgentPyFlightClient) lets a person fly one drone with
+the keyboard or a gamepad; see "Fly a drone yourself" in docs/demo.md. A
+piloted drone ignores server commands (TreeFlightTrial keeps the last one and
+resumes it on release) and keeps the collision brake.
+
 Tree Trunk Colliders contains solid capsules based on the pack's trunk
 footprints, covering the search area plus a four-meter margin. Unity sweeps the
 drone's flight volume ahead along the current command against solid colliders,

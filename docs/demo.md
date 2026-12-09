@@ -59,7 +59,7 @@ Unity displays (Game view -> **Display** menu):
 
 | Display | Shows |
 |---|---|
-| Display 1 | Ground view of the search area |
+| Display 1 | Ground view of the search area, with the HUD: mission, status, coverage, collisions, a yellow marker per detection and the protocol events |
 | Displays 2-4 | The camera of each drone (the frames that go to YOLO) |
 | Display 5 | Fixed view of the target, for the confirmation |
 
@@ -81,21 +81,42 @@ Example on `main` today:
 
 ```
 status      not_found (no confirmed target)
-duration    32.5 s, 62 ticks
+duration    44.7 s, 85 ticks
 coverage    100%  zone-1 100%  zone-2 100%  zone-3 100%
 collisions  0 ticks (max 0 at once)
-target      first matched at 3.2 s
+target      first matched at 3.4 s
 confirmed   none
 sightings (matched = match_score >= 0.5):
-  person-1  TARGET orange jacket       seen  10, matched  10, median error 1.74 m
-  person-2  blue jacket                seen   6, matched   0, median error 2.26 m
-  person-3  white jacket               seen   3, matched   0, median error 0.15 m
-  person-4  olive jacket               seen   2, matched   0, median error 0.82 m
-  none      no person (trees, drones)  seen   7, matched   0
+  person-1  TARGET orange jacket       seen  15, matched  14, median error 0.92 m
+  person-2  blue jacket                seen   7, matched   0, median error 2.08 m
+  person-3  white jacket               seen   7, matched   0, median error 1.33 m
+  person-4  olive jacket               seen  16, matched   0, median error 1.75 m
+  none      no person (trees, drones)  seen   8, matched   0
 ```
 
 Mission ids restart at `m-001` every time the server starts, so each server start overwrites the
 previous run.
+
+## Fly a drone yourself
+
+During the mission you can take one drone and fly it. The box in the top-right corner of Display 1
+always shows the keys; press **H** (or **-** on the gamepad) for the full list. While you pilot a
+drone, Unity ignores the server's orders for it. It still sends its frames, so vision keeps
+detecting, and it still brakes before trunks and the ground. The view follows it from behind, with
+its camera in the bottom-right corner. When you release it, it goes back to the server's last
+order.
+
+| Action | Keyboard | Gamepad (mode 2) |
+|---|---|---|
+| Take / release the selected drone | T | A (east button) |
+| Next / previous drone | N | R / L |
+| Forward / back, sideways | W / S, A / D | Right stick |
+| Up / down | R / F | Left stick up / down |
+| Turn | Q / E | Left stick left / right |
+| Show / hide controls | H | - (select) |
+
+The gamepad steers only after you take the drone with its own button. A Switch Pro Controller on
+macOS is detected but sends no usable input to Unity, so use the keyboard there.
 
 ## Scripted demo (no vision)
 

@@ -14,7 +14,9 @@ namespace MavSwarm.Experiments
         [SerializeField, Min(0.1f)] private float lookaheadSeconds = 0.75f;
 
         private const float Clearance = 0.15f;
+        private const float SteerHorizon = 0.5f; // a pilot's velocity becomes a goto this many seconds ahead
         private readonly Dictionary<string, Flight> flights = new();
+        private readonly HashSet<string> manual = new();
         private readonly RaycastHit[] hits = new RaycastHit[32];
         private readonly Collider[] contacts = new Collider[32];
 
@@ -27,6 +29,7 @@ namespace MavSwarm.Experiments
             public float speed;
             public RaycastHit? risk;
             public bool collided;
+            public (string type, Vector3? target, float speed)? lastOrder; // from the server, resumed after a pilot
         }
 
         public IReadOnlyList<VisualDron> Drones => swarm.Drones;
@@ -36,6 +39,7 @@ namespace MavSwarm.Experiments
         {
             if (!swarm.PrepararDronesExternos(spawnHeight)) return false;
             flights.Clear();
+            manual.Clear();
             foreach (VisualDron drone in Drones)
             {
                 Vector3 home = drone.transform.position;
@@ -47,6 +51,8 @@ namespace MavSwarm.Experiments
         public bool ApplyCommand(string id, string type, Vector3? target, float speed)
         {
             if (string.IsNullOrEmpty(id) || !flights.TryGetValue(id, out Flight flight)) return false;
+            flight.lastOrder = (type, target, speed);
+            if (manual.Contains(id)) return true; // a pilot has this drone: resume the order on release
             switch (type)
             {
                 case "goto" when target.HasValue && float.IsFinite(speed) && speed > 0f:
@@ -87,6 +93,7 @@ namespace MavSwarm.Experiments
             flight.speed = 0f;
             flight.risk = null;
             flight.collided = false;
+            flight.lastOrder = null;
             SetBeacon(id, "patrullando", null);
         }
 
@@ -96,6 +103,37 @@ namespace MavSwarm.Experiments
             if (string.IsNullOrEmpty(id) || !flights.TryGetValue(id, out Flight flight) || !flight.risk.HasValue) return false;
             obstacle = flight.risk.Value;
             return true;
+        }
+
+        /// <summary>
+        /// Gives a drone to a pilot, who steers it with <see cref="Steer"/>, or back to the server: the drone
+        /// resumes the server's last order (holds position if there was none).
+        /// </summary>
+        public void SetManual(string id, bool on)
+        {
+            if (string.IsNullOrEmpty(id) || !flights.TryGetValue(id, out Flight flight)) return;
+            flight.target = flight.drone.transform.position;
+            flight.speed = 0f;
+            flight.drone.ActualizarDatos(flight.target, flight.drone.Estado);
+            if (on)
+            {
+                manual.Add(id);
+                return;
+            }
+
+            manual.Remove(id);
+            flight.drone.RumboManual = null;
+            if (flight.lastOrder is { } order) ApplyCommand(id, order.type, order.target, order.speed);
+        }
+
+        /// <summary>Pilot input: world velocity (m/s) and heading. Same collision brake as server commands.</summary>
+        public void Steer(string id, Vector3 velocity, Vector3 heading)
+        {
+            if (!manual.Contains(id) || !flights.TryGetValue(id, out Flight flight)) return;
+            flight.target = flight.drone.transform.position + velocity * SteerHorizon;
+            flight.speed = velocity.magnitude;
+            flight.drone.ActualizarDatos(flight.target, flight.drone.Estado);
+            flight.drone.RumboManual = heading;
         }
 
         private void LateUpdate()
