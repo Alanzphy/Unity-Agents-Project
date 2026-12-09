@@ -5,6 +5,9 @@
 agentpy
 openvino
 ultralytics
+# Forest benchmark: chart and process CPU/RAM (vision/forest_benchmark.py)
+matplotlib
+psutil
 # HTTP API for Unity (ADR 0007)
 fastapi
 uvicorn[standard]

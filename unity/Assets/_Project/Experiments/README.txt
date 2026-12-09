@@ -29,6 +29,12 @@ a 40 degree vertical field of view tilted 50 degrees down: from the 37 m
 ceiling a person is about 12-25 px tall, which YOLO11n still detects at
 640x480, while the previous 67 degree view rarely did.
 
+MAV Swarm > Capture forest test set (Editor/ForestTestSetCapture.cs) renders
+seeded drone-camera poses of this scene with the drone prefab's camera and
+writes runs/forest_testset at the repository root: test/ and calib/ frames
+with YOLO labels for vision/forest_benchmark.py. A person is labeled with the
+pixels that change when Unity hides it, so canopy-hidden people are skipped.
+
 Tree Trunk Colliders contains solid capsules based on the pack's trunk
 footprints, covering the search area plus a four-meter margin. Unity sweeps the
 drone's flight volume ahead along the current command against solid colliders,
