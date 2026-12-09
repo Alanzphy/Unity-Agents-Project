@@ -1,8 +1,14 @@
-"""YOLO person detector (prototype, Ultralytics + PyTorch only).
+"""YOLO person detector (OpenVINO IR at runtime, ADR 0009).
 
 Returns a subset of the ``detections[]`` object from ``docs/api.md``: only the fields this
 detector can compute. ``match_score`` and ``world_position`` are completed by ``VisionNode``
 (``docs/data-model.md``) using the mission description and the camera pose.
+
+The backend follows ``model_path``: an OpenVINO IR loads and compiles once
+(:class:`OpenVinoBackend`, one compiled model shared by every VisionNode, ADR 0004); a
+``.pt`` path loads Ultralytics + PyTorch, kept only for exports and the benchmark comparison
+(``vision/benchmark.py``). Both paths implement the same ``detect`` / ``detect_batch``
+contract, so nothing above this module changes with the backend.
 """
 
 from __future__ import annotations
@@ -17,9 +23,17 @@ import numpy as np
 import torch
 from ultralytics import YOLO
 
+from .ov_backend import OpenVinoBackend
+
 logger = logging.getLogger(__name__)
 
 PERSON_CLASS_ID = 0  # COCO: "person" only
+
+
+def _is_openvino(model_path: str | Path) -> bool:
+    """True for an OpenVINO IR: the ``.xml`` file or a folder containing one."""
+    path = Path(model_path)
+    return path.suffix == ".xml" or (path.is_dir() and any(path.glob("*.xml")))
 
 
 def _clamp_px(value: float, limit: int) -> int:
@@ -41,11 +55,14 @@ FrameInput = np.ndarray | str | Path
 class YoloDetector:
     """Detect people with YOLO11n.
 
-    Model loading is isolated in the constructor (``model_path`` and ``device``), so swapping
-    to an OpenVINO backend later does not touch :meth:`detect` or :meth:`detect_batch`.
+    Model loading is isolated in the constructor, so swapping backends does not touch
+    :meth:`detect` or :meth:`detect_batch`. An OpenVINO IR is loaded and compiled once with
+    OpenVINO (ADR 0009); every VisionNode shares that one instance (ADR 0004).
 
-    :param model_path: path or name of the weights (downloaded automatically if missing).
-    :param device: ``"cuda"`` / ``"cpu"``. When omitted, uses CUDA if available, else CPU.
+    :param model_path: OpenVINO IR (its folder with ``.xml`` + ``.bin``, or the ``.xml``
+        itself) or weights path/name (downloaded automatically if missing).
+    :param device: OpenVINO: ``"CPU"`` / ``"GPU"`` (torch-style names are mapped, ``CPU``
+        when omitted). PyTorch: ``"cuda"`` / ``"cpu"`` (CUDA if available when omitted).
     :param imgsz: inference side length (the benchmark uses it for 320/640/1280).
     :raises Exception: if the model cannot be loaded. This is a configuration error, so it
         fails at startup instead of silently returning no detections on every frame.
@@ -57,9 +74,13 @@ class YoloDetector:
         device: str | None = None,
         imgsz: int = 640,
     ) -> None:
-        self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self.imgsz = imgsz
-        self.model = YOLO(str(model_path))
+        if _is_openvino(model_path):
+            self.model = OpenVinoBackend(model_path, device=device, imgsz=imgsz)
+            self.device = self.model.device
+        else:
+            self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+            self.model = YOLO(str(model_path))
 
     def detect(self, frame: FrameInput, mav_id: str, conf_min: float = 0.25) -> list[Detection]:
         """Detect people in a frame.
@@ -77,10 +98,11 @@ class YoloDetector:
     def detect_batch(
         self, frames_by_mav: Mapping[str, FrameInput], conf_min: float = 0.25
     ) -> dict[str, list[Detection]]:
-        """Detect people for several drones with one batched inference.
+        """Detect people for several drones with one inference pass.
 
         Invalid frames are skipped (their drone gets ``[]``); the valid ones go to the model
-        in a single ``predict`` call.
+        in one pass: a single ``predict`` call for PyTorch, one call per frame on the shared
+        compiled model for OpenVINO.
 
         :param frames_by_mav: ``{mav_id: frame}``.
         :param conf_min: minimum confidence.
@@ -96,20 +118,37 @@ class YoloDetector:
             return detections
 
         try:
-            results = self.model.predict(
-                source=list(images.values()),
-                classes=[PERSON_CLASS_ID],
-                conf=conf_min,
-                imgsz=self.imgsz,
-                device=self.device,
-                verbose=False,
-            )
+            if isinstance(self.model, OpenVinoBackend):
+                backend = self.model
+                for mav_id, image in images.items():
+                    for box, confidence in backend.infer(image, conf_min):
+                        detections[mav_id].append(
+                            Detection(
+                                drone_id=mav_id,
+                                bbox=[
+                                    _clamp_px(box[0], image.shape[1]),
+                                    _clamp_px(box[1], image.shape[0]),
+                                    _clamp_px(box[2], image.shape[1]),
+                                    _clamp_px(box[3], image.shape[0]),
+                                ],
+                                confidence=confidence,
+                            )
+                        )
+            else:
+                results = self.model.predict(
+                    source=list(images.values()),
+                    classes=[PERSON_CLASS_ID],
+                    conf=conf_min,
+                    imgsz=self.imgsz,
+                    device=self.device,
+                    verbose=False,
+                )
+                for (mav_id, image), result in zip(images.items(), results, strict=True):
+                    detections[mav_id] = self._to_detections(result, image, mav_id)
         except Exception:
             logger.exception("YOLO inference failed for %s", ", ".join(images))
-            return detections
-
-        for (mav_id, image), result in zip(images.items(), results, strict=True):
-            detections[mav_id] = self._to_detections(result, image, mav_id)
+            for mav_id in detections:
+                detections[mav_id] = []
         return detections
 
     @staticmethod
