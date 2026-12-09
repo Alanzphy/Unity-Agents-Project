@@ -223,17 +223,17 @@ Three cards, Problem -> Root cause -> Solution:
 
 ## What we still need
 
-| Item | For slides | Owner | Depends on |
-|---|---|---|---|
-| Consensus (P3) | 4, 9, 11 | Mirka (#34) | |
-| Separation + reassignment | 4 | Mirka (#45) | |
-| OpenVINO export + loader + ADR | 7, 8 | Ari (#46) | |
-| Mission description "Person with an orange jacket in the north quadrant" in the forest scene | 2, 9 | Alan | |
-| HUD (`BridgeVisualization`) in the forest scene | 9 | Alan | |
-| Labeled forest test set (~60 frames) | 6, 8 | Alan | |
-| One-command benchmark script (all variants, table, bar chart, hardware) | 8 | Alan | test set |
-| Benchmark run on the Intel PC | 7, 8, 11 | Eliab | script, #46 |
-| High-resolution aerial cover capture | 1 | Alan | HUD, north description |
-| Backup video 45-60 s | 9 | Eliab | #34, HUD |
-| Final run + `evaluate.py` numbers | 9, 11 | Alan | #34 |
-| Slides in Canva | all | Alan | everything above |
+| Item | For slides | Owner | Depends on | Status |
+|---|---|---|---|---|
+| Consensus (P3) | 4, 9, 11 | Mirka (#34) | | Open |
+| Separation + reassignment | 4 | Mirka (#45) | | Open |
+| OpenVINO export + loader + ADR | 7, 8 | Ari (#46) | | Open |
+| Mission description "Person with an orange jacket in the north quadrant" in the forest scene | 2, 9 | Alan | | Done (#55) |
+| HUD (`BridgeVisualization`) in the forest scene | 9 | Alan | | Done (#55) |
+| Labeled forest test set (~60 frames) | 6, 8 | Alan | | Done (#54) |
+| One-command benchmark script (all variants, table, bar chart, hardware) | 8 | Alan | test set | Done (#54) |
+| Benchmark run on the Intel PC | 7, 8, 11 | Eliab | script, #46 | Waiting on #46 |
+| High-resolution aerial cover capture | 1 | Alan | HUD, north description | Done |
+| Backup video 45-60 s | 9 | Eliab | #34, HUD | Waiting on #34 |
+| Final run + `evaluate.py` numbers | 9, 11 | Alan | #34 | Waiting on #34 |
+| Slides in Canva | all | Alan | everything above | Done with speaker notes; benchmark numbers (8, 11) and time to confirm (11) pending |
