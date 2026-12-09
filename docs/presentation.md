@@ -15,13 +15,13 @@ bars, diagrams readable in under 10 s (max 6 states, font 14 pt or larger). Slid
 | Presenter | Slides | Time |
 |---|---|---|
 | Fabian Zahir Fuentes Gonzalez | 1 Cover, 2 Context | 1:30 |
-| Alan Ruiz Silva | 3 Architecture, 4 Multi-agent design, 5 Unity, 9 Live demo | 6:30 |
+| Alan Ruiz Silva | 3 Architecture, 4 Multi-agent design, 5 Unity, 9 Live demo | 5:30 |
 | Mariana Aguilar Requena (Ari) | 6 Vision model, 7 OpenVINO pipeline, 8 Results | 3:30 |
-| Mirka Giselle Gutierrez Uriarte | 10 Challenges, 11 Conclusions | 1:30 |
+| Mirka Giselle Gutierrez Uriarte | 10 Challenges, 11 Conclusions | 2:00 |
 | Eliab Salvador Sagarnaga Rivera | Not attending: records the backup video and runs the benchmark on his Intel PC | |
 
-Planned total: about 13 min (1 0:30, 2 1:00, 3 1:30, 4 2:00, 5 1:00, 6 1:00, 7 1:00, 8 1:30,
-9 2:00, 10 1:00, 11 0:30).
+Planned total: about 12.5 min (1 0:30, 2 1:00, 3 1:00, 4 2:00, 5 1:00, 6 1:00, 7 1:00, 8 1:30,
+9 1:30, 10 1:00, 11 1:00), timed from the speaker notes.
 
 ## Slides
 
@@ -59,7 +59,7 @@ Planned total: about 13 min (1 0:30, 2 1:00, 3 1:30, 4 2:00, 5 1:00, 6 1:00, 7 1
 
   Teleoperation (item 02 of Intel's "What I expect") is not mentioned in any slide (team decision).
 
-### 3. Integration architecture, macro (Alan, 1:30)
+### 3. Integration architecture, macro (Alan, 1:00)
 
 - **Visual:** block diagram with labeled arrows (protocol, data, rate):
 
@@ -185,7 +185,7 @@ The guide requires four elements, readable in under 10 s.
 - **Hardware footnote:** "Intel Core i7-10750H, Intel UHD 630, 16 GB RAM, Windows 11, input
   640x480 (model at 640), OpenVINO FP16/INT8 on CPU and iGPU."
 
-### 9. Functional demo (Alan live on his Mac + Eliab's video, 2:00)
+### 9. Functional demo (Alan live on his Mac + Eliab's video, 1:30)
 
 - Live: Alan runs the server and the forest scene on his Mac. Backup: Eliab's 30-45 s video,
   embedded in the slide; switch to it at the first error.
@@ -210,7 +210,7 @@ Three cards, Problem -> Root cause -> Solution:
 | Person position estimated badly | Uneven terrain (y -3.7 to 10.2 m) and, seen from above, a person spans about 30% more pixels because of body depth -> distance underestimated (x0.75) | Height x cos + depth x sin model, no terrain map -> median error from 3.7 m to 1.7 m |
 | False matches by color at night | Night light tints everything blue; orange looks rust-brown | HSV ranges calibrated on real forest frames, torso only -> target 10/10, distractors 0 matches |
 
-### 11. Conclusions, impact and scalability (Mirka, 0:30)
+### 11. Conclusions, impact and scalability (Mirka, 1:00)
 
 - **Three cards** (final numbers _TBD_):
   1. "N x more FPS with OpenVINO on Intel CPU/iGPU, losing X points of mAP" (slide 8)
