@@ -30,6 +30,6 @@ an ADR when they change a decision).
 | [0006](decisions/0006-unity-git-settings.md) | Unity text serialization, meta files, LFS, smart merge |
 | [0007](decisions/0007-fastapi.md) | FastAPI + uvicorn for the Python API |
 | [0008](decisions/0008-ultralytics-prototype-runtime.md) | Ultralytics + PyTorch runtime for the vision prototype (superseded by 0009) |
-| [0009](decisions/0009-openvino-runtime.md) | OpenVINO IR as the runtime for YOLO inference (FP16, Git LFS) |
+| [0009](decisions/0009-openvino-runtime.md) | OpenVINO IR as the runtime for YOLO inference (FP16 default, INT8 calibrated on the forest, Git LFS) |
 
 New decision: copy the structure of an existing ADR, next number, short and in English.

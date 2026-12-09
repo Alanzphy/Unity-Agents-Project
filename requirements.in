@@ -5,6 +5,8 @@
 agentpy
 openvino
 ultralytics
+# INT8 export: post-training quantization calibrated on the forest frames (ADR 0009)
+nncf
 # Forest benchmark: chart and process CPU/RAM (vision/forest_benchmark.py)
 matplotlib
 psutil

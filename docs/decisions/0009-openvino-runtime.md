@@ -25,10 +25,21 @@ Regenerate the IR from the (git-ignored) `yolo11n.pt`:
 yolo export model=yolo11n.pt format=openvino half=True
 ```
 
-Ultralytics + PyTorch remain only for training, export and the comparison in
-`vision/benchmark.py`; the server defaults to the IR (`YOLO_MODEL`). INT8 is not shipped: it
-needs `nncf` and a calibration set captured in Unity — the "keep INT8 only if it loses at most
-2 points of mAP@50 against PyTorch" rule already lives in `vision/forest_benchmark.py`.
+Ultralytics + PyTorch remain only for training, export and the comparisons in
+`vision/benchmark.py` and `vision/forest_benchmark.py`; the server defaults to the FP16 IR
+(`YOLO_MODEL`).
+
+An INT8 IR is committed next to it (`yolo11n_int8_openvino_model/`): post-training quantization
+with `nncf`, calibrated on the 60 `calib/` frames of the forest test set (Unity, seeded poses
+that never repeat the `test/` frames):
+
+```bash
+yolo export model=yolo11n.pt format=openvino int8=True data=runs/forest_testset/forest_calib.yaml
+```
+
+Which one the system runs follows the rule in `vision/forest_benchmark.py`: INT8 only if it loses
+at most 2 points of mAP@50 against PyTorch on the forest test set, measured on the Intel target
+machine; otherwise FP16.
 
 ## Consequences
 
@@ -36,14 +47,17 @@ needs `nncf` and a calibration set captured in Unity — the "keep INT8 only if 
   Apple M5, openvino 2026.4.1): PyTorch **25.8 ms** (38.8 FPS) vs OpenVINO **18.6 ms**
   (53.9 FPS) per frame — 1.39x, both find the same 4 persons. Well inside the 500 ms tick
   budget of the simulation.
-- The model (~5.3 MB) lives in the repo through Git LFS; every clone can run inference without
-  downloading weights.
+- The models (~5.3 MB FP16, ~3.3 MB INT8) live in the repo through Git LFS; every clone can run
+  inference without downloading weights.
 - The detector compiles once at startup; nodes never compile per frame or per node.
+- `nncf` is pinned (`requirements.in`); resolving it moved `networkx` from 3.7 to 3.6.1, a
+  transitive dependency of PyTorch. First check on the forest test set (Apple M3, CPU): INT8
+  mAP@50 0.772 vs PyTorch 0.748; the Intel numbers come from the benchmark run.
 
 ## Rejected alternatives
 
 - **Ultralytics OpenVINO backend (`YOLO("model.xml")`):** same IR, but it still imports torch
   at runtime and hides the compile inside the predictor; the challenge asks for OpenVINO
   explicitly and ADR 0004 speaks of a compiled model.
-- **INT8 now:** needs a new pin (`nncf`, which requires an ADR) and the forest calibration set;
-  FP16 already meets the latency budget.
+- **FP16 only:** simpler, but the challenge asks for quantization and the forest calibration set
+  exists, so INT8 is shipped and the benchmark decides.

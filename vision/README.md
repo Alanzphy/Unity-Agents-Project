@@ -122,17 +122,12 @@ Unity sends a tick every 500 ms, so the server keeps up (0 ticks over 500 ms).
    calibration. Labels come from the scene, not by hand: each box is the visible part of a person
    (the pixels that change when Unity hides that person), so canopy-hidden people are not labeled.
    Poses are seeded, so every machine captures the same set.
-2. **Exports.** INT8 needs `nncf` and calibrates on the forest frames:
-
-   ```bash
-   yolo export model=yolo11n.pt format=openvino half=True
-   yolo export model=yolo11n.pt format=openvino int8=True data=runs/forest_testset/forest_calib.yaml
-   ```
-
+2. **Models.** Both IRs are committed (Git LFS), so `git lfs pull` is enough; the export commands
+   are only to regenerate them (see "Model files").
 3. **Run** (one command, about 5 min on a laptop):
 
    ```bash
-   python -m vision.forest_benchmark --fp16 yolo11n_openvino_model --int8 yolo11n_int8_openvino_model
+   python -m vision.forest_benchmark
    ```
 
 For PyTorch CPU and each OpenVINO model on the Intel CPU and integrated GPU it reports Precision,
@@ -162,14 +157,19 @@ Tests use a fake model (no weights, no network); the real end-to-end run is the 
 
 ## Model files
 
-- Inference runs the OpenVINO IR committed at the repo root (`yolo11n_openvino_model/`):
-  `.bin` through Git LFS, `.xml` and `metadata.yaml` as plain Git.
+- Inference runs an OpenVINO IR committed at the repo root: `yolo11n_openvino_model/` (FP16, the
+  server default) and `yolo11n_int8_openvino_model/` (INT8, post-training quantization with
+  `nncf`, calibrated on the 60 `calib/` frames of the forest test set). `.bin` through Git LFS,
+  `.xml` and `metadata.yaml` as plain Git. `YOLO_MODEL=yolo11n_int8_openvino_model` runs the
+  server on INT8.
 - `.pt` weights and datasets are not committed; `yolo11n.pt` (~5.4 MB) downloads automatically
   on first use and is git-ignored.
-- Regenerate the IR from `yolo11n.pt` (Ultralytics, FP16) and commit it again:
+- Regenerate the IRs from `yolo11n.pt` and commit them again (INT8 needs the forest test set,
+  see above):
 
   ```bash
   yolo export model=yolo11n.pt format=openvino half=True
+  yolo export model=yolo11n.pt format=openvino int8=True data=runs/forest_testset/forest_calib.yaml
   ```
 
-- Training and export use `ultralytics`; INT8 additionally needs `nncf` (not pinned).
+- Training and export use `ultralytics`; INT8 also uses `nncf` (pinned, ADR 0009).
