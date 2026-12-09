@@ -1012,7 +1012,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MavSwarm.Experiments.AgentPyFlightClient
   flight: {fileID: 251419658}
   server: http://127.0.0.1:8000
-  description: Person with an orange jacket
+  description: Person with an orange jacket in the north quadrant
   tickInterval: 0.5
   timeLimit: 300
   floorOffset: -5

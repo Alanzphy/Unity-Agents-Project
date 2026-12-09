@@ -16,7 +16,9 @@ with the default three drones.
 
 Search scenario
 
-The mission description is "Person with an orange jacket". Four people stand
+The mission description is "Person with an orange jacket in the north
+quadrant" (north = +z): the control center puts two of the three drones on
+the north half, so it is covered sooner. Four people stand
 under the forest spotlights, where drones can see them through the canopy:
 person-1 (target, orange jacket) on Sendero noroeste, person-2 (blue jacket)
 on Paso este, person-3 (white jacket) under Foco del claro and person-4 (olive

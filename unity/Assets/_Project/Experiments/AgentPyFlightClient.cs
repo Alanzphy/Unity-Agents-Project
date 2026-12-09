@@ -47,7 +47,11 @@ namespace MavSwarm.Experiments
                 fleet[i] = endpoint;
             }
 
-            if (bridge == null) bridge = gameObject.AddComponent<BridgeClient>();
+            if (bridge == null)
+            {
+                bridge = gameObject.AddComponent<BridgeClient>();
+                gameObject.AddComponent<BridgeVisualization>(); // HUD on the overview (Display 1)
+            }
             Vector3 origin = flight.transform.position;
             bridge.Configure(fleet, origin + Vector3.up * floorOffset,
                 origin + new Vector3(flight.SearchArea.x, ceiling, flight.SearchArea.y));
