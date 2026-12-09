@@ -227,12 +227,12 @@ Three cards, Problem -> Root cause -> Solution:
 |---|---|---|---|---|
 | Consensus (P3) | 4, 9, 11 | Mirka (#34) | | Done (#58) |
 | Separation + reassignment | 4 | Mirka (#45) | | Done (#61) |
-| OpenVINO export + loader + ADR | 7, 8 | Ari (#46) | | Open |
+| OpenVINO export + loader + ADR | 7, 8 | Ari (#46) | | Done (#63: FP16 runtime; INT8 IR calibrated on the forest) |
 | Mission description "Person with an orange jacket in the north quadrant" in the forest scene | 2, 9 | Alan | | Done (#55) |
 | HUD (`BridgeVisualization`) in the forest scene | 9 | Alan | | Done (#55) |
 | Labeled forest test set (~60 frames) | 6, 8 | Alan | | Done (#54) |
 | One-command benchmark script (all variants, table, bar chart, hardware) | 8 | Alan | test set | Done (#54) |
-| Benchmark run on the Intel PC | 7, 8, 11 | Eliab | script, #46 | Waiting on #46 |
+| Benchmark run on the Intel PC | 7, 8, 11 | Eliab | script, #46 | Ready (guide: benchmark-and-video.md) |
 | High-resolution aerial cover capture | 1 | Alan | HUD, north description | Done |
 | Backup video 30-45 s | 9 | Eliab | #34, HUD | Ready to record (guide: benchmark-and-video.md) |
 | Final run + `evaluate.py` numbers | 9, 11 | Alan | #34 | Ready |
