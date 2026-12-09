@@ -2,10 +2,9 @@
 
 YOLO person detection. Rules: [AGENTS.md](AGENTS.md).
 
-> **Prototype runtime (ADR 0008).** Inference here uses **Ultralytics + PyTorch, no OpenVINO
-> yet**. OpenVINO stays the target runtime: model loading is isolated in the `YoloDetector`
-> constructor (`model_path`, `device`), so switching later does not touch `detect()` or
-> `detect_batch()`.
+> **Runtime: OpenVINO (ADR 0009).** Inference loads the committed IR (`yolo11n_openvino_model/`)
+> once and compiles it once; every `VisionNode` shares that one detector (ADR 0004).
+> Ultralytics + PyTorch remains only for training, export and the benchmark comparison.
 
 ## Install
 
@@ -15,14 +14,17 @@ From the repo root (Python 3.12, exact pins in `requirements.txt`):
 uv pip install -r requirements.txt      # or: pip install -r requirements.txt
 ```
 
-`yolo11n.pt` (~5.4 MB) downloads automatically on first use and is git-ignored — never commit it.
+The OpenVINO IR is committed through Git LFS, so inference needs no download.
+`yolo11n.pt` (~5.4 MB) — only for export and the PyTorch benchmark — downloads automatically on
+first use and is git-ignored: never commit it.
 
 ## Use
 
 ```python
 from vision.detector import YoloDetector
 
-detector = YoloDetector(model_path="yolo11n.pt")  # device = cuda if present, else cpu
+detector = YoloDetector(model_path="yolo11n_openvino_model")  # OpenVINO IR, compiled for CPU
+# detector = YoloDetector(model_path="yolo11n.pt")  # Ultralytics + PyTorch (export/benchmark)
 dets = detector.detect(frame_bgr, mav_id="mav-1", conf_min=0.25)
 # [{"drone_id": "mav-1", "bbox": [x1, y1, x2, y2], "confidence": 0.88}, ...]
 
@@ -30,13 +32,18 @@ batch = detector.detect_batch({"mav-1": f1, "mav-2": f2, "mav-3": f3})
 # {"mav-1": [...], "mav-2": [...], "mav-3": [...]}
 ```
 
+- The backend follows `model_path`: an OpenVINO IR (its folder with `.xml` + `.bin`, or the
+  `.xml` itself) compiles once with OpenVINO; a `.pt` path loads Ultralytics + PyTorch.
+  `device` is `CPU` for OpenVINO by default (`"GPU"` for the Intel GPU), and `cuda`/`cpu`
+  (auto) for PyTorch.
 - `frame` is a **BGR** `numpy` array or a path (`str` / `Path`) to an image.
 - Invalid frame (`None`, empty array, missing/unreadable path) or a failed inference returns
   `[]` and logs a warning — a bad frame never stops the simulation.
 - A model that fails to load **raises in the constructor**: it is a configuration error, so it
   fails at startup instead of returning no detections on every frame.
 - `detect_batch` takes `{mav_id: frame}` and returns `{mav_id: [detections]}`. All valid frames
-  go to the model in **one** batched inference; invalid ones get `[]`.
+  go to the model in **one** inference pass (a single `predict` for PyTorch, one call per frame
+  on the shared compiled model for OpenVINO); invalid ones get `[]`.
 
 ### What the detector returns vs. `docs/api.md`
 
@@ -74,13 +81,27 @@ found = node.infer(
 ## Benchmark
 
 ```bash
-# from the repo root
+# from the repo root: one model, several sizes
 python -m vision.benchmark --image /path/bus.jpg --frames 30 --warmup 5 --imgsz 320 640 1280
+
+# PyTorch vs OpenVINO on CPU at 640 (what ADR 0009 reports)
+python -m vision.benchmark --image /path/bus.jpg --imgsz 640 --device cpu \
+    --model yolo11n.pt yolo11n_openvino_model
 ```
 
-Prints average latency (ms) and FPS per inference size, plus how many persons it found.
+Prints one row per model and size: average latency (ms), FPS and how many persons it found.
 
-**In the simulation** (baseline for the OpenVINO switch, #46): whole `POST /step` with three
+**PyTorch vs OpenVINO at 640 on CPU** (`bus.jpg` 810x1080, 60 frames, warm-up 10, Apple M5,
+openvino 2026.4.1):
+
+| Model | Avg ms | FPS | Persons |
+|---|---|---|---|
+| `yolo11n.pt` (PyTorch) | 25.8 | 38.8 | 4 |
+| `yolo11n_openvino_model` (OpenVINO FP16) | **18.6** | **53.9** | 4 |
+
+OpenVINO is 1.39x faster per frame and finds the same persons.
+
+**In the simulation** (PyTorch baseline, ADR 0009): whole `POST /step` with three
 drones, i.e. three 640x480 JPEG decodes + three `VisionNode.infer` + one model step, measured over
 a forest mission (61 ticks) with Ultralytics + PyTorch on CPU (Apple M3):
 
@@ -101,7 +122,7 @@ Unity sends a tick every 500 ms, so the server keeps up (0 ticks over 500 ms).
    calibration. Labels come from the scene, not by hand: each box is the visible part of a person
    (the pixels that change when Unity hides that person), so canopy-hidden people are not labeled.
    Poses are seeded, so every machine captures the same set.
-2. **Exports** (#46). INT8 needs `nncf` and calibrates on the forest frames:
+2. **Exports.** INT8 needs `nncf` and calibrates on the forest frames:
 
    ```bash
    yolo export model=yolo11n.pt format=openvino half=True
@@ -134,12 +155,21 @@ PYTHONPATH=vision/tests/stubs python -m pytest vision/tests -v
 CI runs the second form: `vision/tests/stubs/` holds tiny stand-ins for `torch` and
 `ultralytics`, so the job installs only numpy, OpenCV and pytest (versions from
 `requirements.txt`) instead of several GB of PyTorch. For OpenCV, CI installs
-`opencv-python-headless` at the same version as the pinned `opencv-python`.
+`opencv-python-headless` at the same version as the pinned `opencv-python`. The OpenVINO tests
+inject a fake `openvino` module through `sys.modules`, so CI needs no OpenVINO install either.
 
 Tests use a fake model (no weights, no network); the real end-to-end run is the benchmark above.
 
 ## Model files
 
-- Training/export uses `ultralytics`; this prototype also runs inference with it.
-- `.pt` weights and datasets are not committed.
-- Exported OpenVINO IR (`.xml` + `.bin`) is committed through Git LFS.
+- Inference runs the OpenVINO IR committed at the repo root (`yolo11n_openvino_model/`):
+  `.bin` through Git LFS, `.xml` and `metadata.yaml` as plain Git.
+- `.pt` weights and datasets are not committed; `yolo11n.pt` (~5.4 MB) downloads automatically
+  on first use and is git-ignored.
+- Regenerate the IR from `yolo11n.pt` (Ultralytics, FP16) and commit it again:
+
+  ```bash
+  yolo export model=yolo11n.pt format=openvino half=True
+  ```
+
+- Training and export use `ultralytics`; INT8 additionally needs `nncf` (not pinned).

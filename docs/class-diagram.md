@@ -156,8 +156,9 @@ drone's frame through that drone's node and hands the result to the matching MAV
 `SwarmModel.apply_detections`, before `step()`. A MAV only ever sees its own node's detections.
 The node lives outside `agents/` so the agent model stays testable without OpenCV or YOLO.
 
-`YoloDetector` runs Ultralytics + PyTorch today (ADR 0008); the OpenVINO backend is #46 and
-keeps the same interface.
+`YoloDetector` runs the OpenVINO IR, loaded and compiled once (ADR 0009), behind the same
+`detect()` / `detect_batch()` interface; Ultralytics + PyTorch remains only for exports and the
+benchmark comparison.
 
 ## Unity side (unity/)
 

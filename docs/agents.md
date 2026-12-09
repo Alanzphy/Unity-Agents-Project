@@ -19,7 +19,7 @@
 | **Visualizer / Unity** (environment) | Simulates world, physics, collisions and cameras; renders everything; executes commands. It is the environment of the agents, not a decision maker |
 | **Person** (environment entity) | Passive, standing still. Forest scene: `person-1` is the target (orange jacket), three distractors (blue, white, olive jackets), all under spotlights where the canopy lets drones see them |
 | **Zone** (environment entity) | Sub-area of the map assigned to one MAV |
-| **Shared detector** | One `YoloDetector` used by all VisionNodes (ADR 0004). Ultralytics + PyTorch today (ADR 0008); OpenVINO _(pending #46)_ |
+| **Shared detector** | One `YoloDetector` used by all VisionNodes (ADR 0004): one OpenVINO IR compiled once (ADR 0009) |
 
 ## Relationships
 

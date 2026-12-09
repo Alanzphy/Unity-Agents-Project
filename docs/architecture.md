@@ -1,6 +1,6 @@
 # Architecture
 
-> Status: **Current**: matches `main` as of 2026-12-09. Pending: OpenVINO runtime (#46).
+> Status: **Current**: matches `main` as of 2026-12-09.
 
 ## Goal
 

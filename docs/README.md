@@ -18,14 +18,6 @@
 marked with their issue (_pending #N_). **Agreed** = accepted by the team; changes need a PR (and
 an ADR when they change a decision).
 
-### When the open issues land, update
-
-| Issue | Docs to update |
-|---|---|
-| #46 OpenVINO (Ari) | `agents.md` and `class-diagram.md` shared detector, `architecture.md` header, `vision/README.md` baseline table (add the OpenVINO numbers), ADR list below (new ADR superseding 0008) |
-
-Then change each file's status date.
-
 ## ADRs
 
 | # | Decision |
@@ -37,6 +29,7 @@ Then change each file's status date.
 | [0005](decisions/0005-python-version.md) | Python 3.12, one venv, exact pins |
 | [0006](decisions/0006-unity-git-settings.md) | Unity text serialization, meta files, LFS, smart merge |
 | [0007](decisions/0007-fastapi.md) | FastAPI + uvicorn for the Python API |
-| [0008](decisions/0008-ultralytics-prototype-runtime.md) | Ultralytics + PyTorch runtime for the vision prototype (OpenVINO stays the target, #46) |
+| [0008](decisions/0008-ultralytics-prototype-runtime.md) | Ultralytics + PyTorch runtime for the vision prototype (superseded by 0009) |
+| [0009](decisions/0009-openvino-runtime.md) | OpenVINO IR as the runtime for YOLO inference (FP16, Git LFS) |
 
 New decision: copy the structure of an existing ADR, next number, short and in English.

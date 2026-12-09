@@ -11,7 +11,8 @@ Run from the repo root:
   share one YOLO model loaded on the first real frame); the MAVs get the detections and the reply
   carries them in ``detections``. Drones patrol their zone; ``coverage`` and ``status`` come from
   the model. Each tick is appended to ``runs/<mission_id>.jsonl`` (``RUNS_DIR``, git-ignored).
-  ``YOLO_MODEL`` selects the weights (default ``yolo11n.pt``, downloaded on first use).
+  ``YOLO_MODEL`` selects the weights (default ``yolo11n_openvino_model``, the committed
+  OpenVINO IR, ADR 0009; a ``.pt`` path runs Ultralytics + PyTorch).
 
 Demo mode, to test the Unity side without vision (``STUB_DEMO=1 uvicorn server:app``): the
 scripted stub instead of the model. Each drone flies to its zone center and hovers; every
@@ -258,7 +259,7 @@ def _detector() -> YoloDetector:
     """The one person detector shared by every VisionNode (ADR 0004), loaded on first use."""
     from vision.detector import YoloDetector
 
-    return YoloDetector(model_path=os.environ.get("YOLO_MODEL", "yolo11n.pt"))
+    return YoloDetector(model_path=os.environ.get("YOLO_MODEL", "yolo11n_openvino_model"))
 
 
 def _run_vision(request: StepRequest) -> dict[str, list[Detection]]:
