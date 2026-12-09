@@ -197,7 +197,7 @@ The guide requires four elements, readable in under 10 s.
   |---|---|
   | 0-3 | The forest and the four people (Display 1); mission text |
   | 3-8 | The 3 drones climb straight up and split the zones; one drone's camera with boxes: target with a high match, the others 0 |
-  | 8-17 | Consensus: a drone asks to verify, another flies over, they vote -> `found` (17.1 s in the reference run) |
+  | 8-20 | Consensus: a drone asks to verify, another flies over, they vote -> `found` (20.1 s in the reference run) |
   | then | `evaluate.py` result: SUCCESS, time to confirm, 0 collisions, 2 votes |
 
 ### 10. Technical challenges and engineering decisions (Mirka, 1:00)
