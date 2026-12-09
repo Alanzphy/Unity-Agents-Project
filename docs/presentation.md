@@ -149,7 +149,7 @@ The guide requires four elements, readable in under 10 s.
   forest frames.
 - **Own evaluation:** labeled test set of about 60 real frames from the forest scene (synthetic
   Unity captures, ground truth from Unity) -> Precision, Recall and mAP@50 for `person`, plus
-  target vs distractor matching. Result: Precision 0.81, Recall 0.66, mAP@50 0.75; in the final
+  target vs distractor matching. Result on the Intel i7: Precision 0.84, Recall 0.64, mAP@50 0.75; in the final
   run the target matched 39 of 42 sightings, the distractors 0 of 115.
 - **Visual:** the 2-3 metrics + `drone-view.jpg` as a real detection example.
 
