@@ -1,7 +1,6 @@
 # Class diagram
 
-> Status: **Current** (deliverable): matches `main` as of 2026-12-08. Members marked
-> `[pending #N]` are designed but not implemented yet. Each MAV has **its own VisionNode**
+> Status: **Current** (deliverable): matches `main` as of 2026-12-09. Each MAV has **its own VisionNode**
 > (1:1) and all nodes **share one detector** (one loaded model, ADR 0004).
 
 ## Python side (agents/ + vision/ + server.py)
@@ -30,12 +29,15 @@ classDiagram
         +list~Finding~ findings
         +MissionStatus status
         +set~str~ finished
+        +set~str~ lost
+        +dict~str,Zone~ tasks
         +float coverage
         +start_mission(m: MissionDescription) list~Zone~
         +partition_area(n: int) list~Bounds~
         +step(sim_time: float)
-        +reassign_zone() [pending #45]
-        +register_finding(f: Finding) [pending #34]
+        -_confirmation_closed(content: dict)
+        -_find_lost(sim_time: float)
+        -_reassign()
     }
 
     class MAV {
@@ -50,15 +52,21 @@ classDiagram
         +list~Detection~ detections
         +list~Message~ inbox
         +list~Message~ outbox
+        +list~str~ peers
+        +dict~str,Vec3~ neighbors
+        +list~Vec3~ false_positives
         +update_from_unity(pos, vel, battery, collided)
         +receive_detections(d: list~Detection~)
         +assign_zone(z: Zone)
         +handle_message(msg: Message)
         +step()
         +next_command() Command
-        +request_confirmation() [pending #34]
-        +vote() [pending #34]
-        +avoid_neighbors() [pending #45]
+        +avoid_neighbors(target: Vec3) Vec3
+        +uncovered_bounds() Bounds
+        -_check_confirmation()
+        -_handle_verify(msg: Message)
+        -_vote(yes: bool, confidence: float)
+        -_handle_vote(msg: Message)
     }
 
     class VisionNode {
@@ -128,17 +136,17 @@ classDiagram
 
     SwarmModel "1" *-- "1" CentralControl : coordinates with
     SwarmModel "1" *-- "3..*" MAV : contains
-    CentralControl "1" --> "3..*" MAV : assign_zone, mission_end
+    CentralControl "1" --> "3..*" MAV : assign_zone (zones and leftovers), mission_end
     CentralControl "1" *-- "3..*" Zone : partitions
-    CentralControl "1" o-- "*" Finding : registers [pending #34]
+    CentralControl "1" o-- "*" Finding : registers
     MAV "1" -- "1" VisionNode : its own perception
     VisionNode "3..*" --> "1" YoloDetector : share
     VisionNode ..> CameraPose : uses
     VisionNode ..> Detection : produces
     MAV "1" --> "1" Zone : patrols
     MAV ..> Message : sends / receives
-    MAV "*" -- "*" MAV : consensus cfp, propose, vote [pending #34]
-    MAV ..> Vote : casts [pending #34]
+    MAV "*" -- "*" MAV : consensus cfp, propose, vote; position
+    MAV ..> Vote : casts
     Finding "1" o-- "2..*" Vote : confirmed by
 ```
 

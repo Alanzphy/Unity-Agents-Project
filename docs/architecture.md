@@ -1,7 +1,6 @@
 # Architecture
 
-> Status: **Current**: matches `main` as of 2026-12-08. Pending: consensus (#34), MAV
-> separation and zone reassignment (#45), OpenVINO runtime (#46).
+> Status: **Current**: matches `main` as of 2026-12-09. Pending: OpenVINO runtime (#46).
 
 ## Goal
 
@@ -40,7 +39,7 @@ flowchart LR
 | Component | Responsibility | Does NOT do |
 |---|---|---|
 | Unity | World, people, physics, collisions, camera rendering, applying commands, visualization | Decide where drones go |
-| AgentPy model | Mission, zone assignment, MAV decisions, termination; consensus (#34) | Physics or rendering |
+| AgentPy model | Mission, zone assignment, MAV decisions, termination, zone reassignment, consensus, separation between MAVs | Physics or rendering |
 | Vision | Person detection + matching against the description + world position, per MAV | Movement decisions |
 | `server.py` | Single entry point: FastAPI app (ADR 0007), decodes frames, runs each drone's VisionNode, calls `model.step()`, logs each tick to `runs/` | Business logic |
 
@@ -78,4 +77,6 @@ to score the run against Unity's ground truth (see `setup.md`).
   given by the person's apparent size, so no terrain model is needed.
 - Collision avoidance (split): Unity brakes a drone before solid obstacles (forest trunk sweep,
   `TreeFlightTrial`) and the MAV skips a waypoint after being held 2 s; drone-to-drone separation
-  is an agent rule (`protocol.md` P4, pending #45).
+  is an agent rule (decided, `protocol.md` P4): altitude layers between close neighbors.
+- Zone reassignment (decided, `protocol.md` P5): CentralControl gives the uncovered part of a
+  zone to a free MAV when its owner finishes with cells left or stops reporting for 5 s.

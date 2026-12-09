@@ -82,7 +82,7 @@ On a scene/prefab conflict run `git mergetool`.
 > per tick: drones patrol their zone (lawnmower at `PATROL_ALTITUDE`, clamped to the mission
 > area's y range) and report coverage, `timeout` and `not_found`. Each drone's frame goes through
 > its `VisionNode` (YOLO, loaded on the first frame) and the reply carries `detections`; the
-> consensus that turns them into `found` is #34. Each tick is logged to `runs/<mission_id>.jsonl`.
+> consensus (`docs/protocol.md` P3) turns a confirmed target into `found`. Each tick is logged to `runs/<mission_id>.jsonl`.
 > Unity sends each drone's pose and a 640x480 JPEG frame every tick through the shared bridge,
 > in the forest scene and in `Integration.unity`.
 

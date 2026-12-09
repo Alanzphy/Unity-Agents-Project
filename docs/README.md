@@ -22,8 +22,6 @@ an ADR when they change a decision).
 
 | Issue | Docs to update |
 |---|---|
-| #34 consensus (Mirka) | `protocol.md` P3 and P5 (drop "pending", real parameter values from `agents/params.py`), `agents.md` (CentralControl findings, MAV verification, walk-through steps 5-10), `class-diagram.md` (`request_confirmation`, `vote`, `register_finding`, Finding relation), `data-model.md` (`verifying`, Vote, Finding), `api.md` status line (real model emits events), `demo.md` (status line, the "about 30 s" row and the example output with a `found` run) |
-| #45 separation + reassignment (Mirka) | `protocol.md` P4, `agents.md` (avoidance, reassignment), `class-diagram.md` (`avoid_neighbors`, `reassign_zone`), `architecture.md` "Design questions" |
 | #46 OpenVINO (Ari) | `agents.md` and `class-diagram.md` shared detector, `architecture.md` header, `vision/README.md` baseline table (add the OpenVINO numbers), ADR list below (new ADR superseding 0008) |
 
 Then change each file's status date.
