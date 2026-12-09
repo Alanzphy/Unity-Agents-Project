@@ -31,6 +31,8 @@ class SwarmModel(ap.Model):
     def setup(self) -> None:
         self.control = CentralControl(self)
         self.mavs = ap.AgentList(self, [MAV(self, drone_id=i) for i in self.p["drone_ids"]])
+        for mav in self.mavs:
+            mav.peers = [i for i in self.p["drone_ids"] if i != mav.drone_id]
         self.tick = 0
         self.sim_time = 0.0
         self.events: list[dict[str, Any]] = []  # emitted during the current tick

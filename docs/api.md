@@ -1,7 +1,7 @@
 # API contract (Unity <-> Python)
 
-> Status: **Current**: both sides implement everything below on `main` as of 2026-12-08, except
-> that the real model emits no `events` until the consensus lands (#34; `STUB_DEMO=1` emits them).
+> Status: **Current**: both sides implement everything below on `main` as of 2026-12-09; the real
+> model emits the consensus `events` (`STUB_DEMO=1` still emits scripted ones).
 > This file is the single source of truth for messages between `unity/` and `server.py`. Change
 > it first, then both sides, in the same PR.
 

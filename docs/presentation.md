@@ -1,12 +1,12 @@
 # Final presentation plan
 
-> Status: **Plan** (2026-12-08). Slide-by-slide content agreed by the team, built from the course
+> Status: **Plan** (2026-12-09). Slide-by-slide content agreed by the team, built from the course
 > guide ("Guía de Presentación Final: Proyecto para Socio Formador") and Intel's kickoff deck
 > ("Edge AI & Swarm Robotics", Dr. Leo Campos, Intel Labs). Numbers marked _TBD_ come from runs
 > that are still pending (see "What we still need").
 
 **Format (course guide):** 11 slides, 10-15 min talk + 5 min technical questions from Intel. Live
-demo **plus** an embedded backup video (45-60 s). Engineering review, not a school report: no code
+demo **plus** an embedded backup video (30-45 s). Engineering review, not a school report: no code
 screenshots (diagrams or at most 3 lines of pseudocode), charts with labeled axes and values on the
 bars, diagrams readable in under 10 s (max 6 states, font 14 pt or larger). Slides in **English**.
 
@@ -92,7 +92,8 @@ Planned total: about 13 min (1 0:30, 2 1:00, 3 1:30, 4 2:00, 5 1:00, 6 1:00, 7 1
 The guide requires four elements, readable in under 10 s.
 
 1. **State machine of a MAV** (5 states; Climb, Patrol and Hover exist today, Verify and
-   AwaitVotes come with #34; adjust when that PR lands):
+   AwaitVotes are the consensus; in code Climb and Patrol are `patrolling`, Verify is `verifying`,
+   Hover is `idle`, and AwaitVotes is the detector's open confirmation, while it keeps patrolling):
 
    ```mermaid
    stateDiagram-v2
@@ -123,10 +124,10 @@ The guide requires four elements, readable in under 10 s.
 
    | Case | Trigger | System response | State |
    |---|---|---|---|
-   | Ambiguous detection | `match_score` >= 0.5 (person with the described clothes) | Asks another drone to verify; confirmed with 2 votes | #34 |
+   | Ambiguous detection | `match_score` >= 0.5 (person with the described clothes) | Asks another drone to verify; confirmed with 2 votes | Done |
    | Obstacle (trunk, ground) | Flight sweep hits within 0.75 s | Unity brakes; after 2 s held the MAV skips that waypoint and retries it at the end | Done |
-   | Two drones too close | Distance < 3 m | Separation vector + altitude offset by id | #45 |
-   | False positive | The verifier does not see the person | Position marked, never asked again | #34 |
+   | Two drones too close | Neighbor within 8 m horizontally | Altitude layers 3.5 m apart by order (hovering first, then id); pushed apart under 3 m | Done |
+   | False positive | The verifier does not see the person | Position marked, never asked again | Done |
 
 ### 5. Simulation and graphics in Unity (Alan, 1:00)
 
@@ -186,7 +187,7 @@ The guide requires four elements, readable in under 10 s.
 
 ### 9. Functional demo (Alan live on his Mac + Eliab's video, 2:00)
 
-- Live: Alan runs the server and the forest scene on his Mac. Backup: Eliab's 45-60 s video,
+- Live: Alan runs the server and the forest scene on his Mac. Backup: Eliab's 30-45 s video,
   embedded in the slide; switch to it at the first error.
 - **On-screen metrics:** the HUD from the integration scene (`BridgeVisualization`: mission
   status, coverage, collisions, detection boxes, protocol event feed) added to the forest scene.
@@ -194,11 +195,10 @@ The guide requires four elements, readable in under 10 s.
 
   | Seconds | What is shown |
   |---|---|
-  | 0-5 | The forest and the four people (Display 1); mission text |
-  | 5-15 | The 3 drones climb straight up and split the zones |
-  | 15-35 | Patrol; one drone's camera with boxes: target with a high match, the others 0 |
-  | 35-50 | Consensus: a drone asks to verify, another approaches, they vote -> `found` (needs #34) |
-  | 50-60 | `evaluate.py` result: SUCCESS, coverage, 0 collisions, time to find |
+  | 0-3 | The forest and the four people (Display 1); mission text |
+  | 3-8 | The 3 drones climb straight up and split the zones; one drone's camera with boxes: target with a high match, the others 0 |
+  | 8-17 | Consensus: a drone asks to verify, another flies over, they vote -> `found` (17.1 s in the reference run) |
+  | then | `evaluate.py` result: SUCCESS, time to confirm, 0 collisions, 2 votes |
 
 ### 10. Technical challenges and engineering decisions (Mirka, 1:00)
 
@@ -225,8 +225,8 @@ Three cards, Problem -> Root cause -> Solution:
 
 | Item | For slides | Owner | Depends on | Status |
 |---|---|---|---|---|
-| Consensus (P3) | 4, 9, 11 | Mirka (#34) | | Open |
-| Separation + reassignment | 4 | Mirka (#45) | | Open |
+| Consensus (P3) | 4, 9, 11 | Mirka (#34) | | Done (#58) |
+| Separation + reassignment | 4 | Mirka (#45) | | Done (#61) |
 | OpenVINO export + loader + ADR | 7, 8 | Ari (#46) | | Open |
 | Mission description "Person with an orange jacket in the north quadrant" in the forest scene | 2, 9 | Alan | | Done (#55) |
 | HUD (`BridgeVisualization`) in the forest scene | 9 | Alan | | Done (#55) |
@@ -234,6 +234,6 @@ Three cards, Problem -> Root cause -> Solution:
 | One-command benchmark script (all variants, table, bar chart, hardware) | 8 | Alan | test set | Done (#54) |
 | Benchmark run on the Intel PC | 7, 8, 11 | Eliab | script, #46 | Waiting on #46 |
 | High-resolution aerial cover capture | 1 | Alan | HUD, north description | Done |
-| Backup video 45-60 s | 9 | Eliab | #34, HUD | Waiting on #34 |
-| Final run + `evaluate.py` numbers | 9, 11 | Alan | #34 | Waiting on #34 |
+| Backup video 30-45 s | 9 | Eliab | #34, HUD | Ready to record (guide: benchmark-and-video.md) |
+| Final run + `evaluate.py` numbers | 9, 11 | Alan | #34 | Ready |
 | Slides in Canva | all | Alan | everything above | Done with speaker notes; benchmark numbers (8, 11) and time to confirm (11) pending |

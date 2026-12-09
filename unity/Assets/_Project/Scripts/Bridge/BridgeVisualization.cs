@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -17,6 +18,13 @@ namespace MavSwarm.Bridge
         private Material lineMaterial;
         private string detector;
         private Vector3? pendingPosition;
+        private Texture2D frame; // the JPEG one drone sent for the last replied tick
+        private string frameDrone;
+        private readonly List<BridgeWire.Detection> frameDetections = new List<BridgeWire.Detection>();
+
+        /// <summary>Size of the camera panel on screen relative to the 640x480 frame.</summary>
+        public const float FrameScale = 0.75f;
+        private const float MatchThreshold = 0.5f; // same as evaluate.py
 
         private sealed class Notice { internal string text; internal Color color; internal float until; }
         private sealed class Marker { internal string text; internal Vector3 position; internal Color color; internal float until; }
@@ -56,6 +64,7 @@ namespace MavSwarm.Bridge
         private void OnDestroy()
         {
             if (lineMaterial != null) Destroy(lineMaterial);
+            if (frame != null) Destroy(frame);
         }
 
         private void Clear()
@@ -63,6 +72,8 @@ namespace MavSwarm.Bridge
             mission = null;
             detector = null;
             pendingPosition = null;
+            frameDrone = null;
+            frameDetections.Clear();
             notices.Clear();
             markers.Clear();
             foreach (var link in links) if (link.line != null) Destroy(link.line.gameObject);
@@ -73,6 +84,7 @@ namespace MavSwarm.Bridge
         {
             if (bridge == null) bridge = GetComponent<BridgeClient>();
             mission = reply.mission;
+            ShowFrame(reply);
             foreach (var detection in reply.detections)
             {
                 if (detection == null || !BridgeWire.TryVector(detection.world_position, out var position)) continue;
@@ -107,6 +119,39 @@ namespace MavSwarm.Bridge
                     pendingPosition = null;
                 }
             }
+        }
+
+        /// <summary>
+        /// Keeps the frame and boxes of one drone for the camera panel. It stays on the same drone while that drone
+        /// detects someone, otherwise it moves to the drone with the best match this tick.
+        /// </summary>
+        private void ShowFrame(BridgeWire.StepReply reply)
+        {
+            BridgeWire.DroneState[] sent = bridge.SentStates;
+            if (sent == null || sent.Length == 0) return;
+            string best = null;
+            float bestMatch = -1f;
+            bool currentSees = false;
+            foreach (var detection in reply.detections)
+            {
+                if (detection == null) continue;
+                currentSees |= detection.drone_id == frameDrone;
+                if (detection.match_score > bestMatch)
+                {
+                    bestMatch = detection.match_score;
+                    best = detection.drone_id;
+                }
+            }
+            if (frameDrone == null || (!currentSees && best != null)) frameDrone = best ?? sent[0].id;
+
+            BridgeWire.DroneState state = Array.Find(sent, s => s?.id == frameDrone);
+            if (string.IsNullOrEmpty(state?.camera?.image_jpeg_b64)) return;
+            if (frame == null) frame = new Texture2D(2, 2, TextureFormat.RGB24, false);
+            if (!frame.LoadImage(Convert.FromBase64String(state.camera.image_jpeg_b64))) return;
+            frameDetections.Clear();
+            foreach (var detection in reply.detections)
+                if (detection?.drone_id == frameDrone && detection.bbox != null && detection.bbox.Length == 4)
+                    frameDetections.Add(detection);
         }
 
         internal static Color EventColor(string type)
@@ -208,7 +253,31 @@ namespace MavSwarm.Bridge
                     GUI.DrawTexture(new Rect(point.x - 5f, y - 5f, 10f, 10f), Texture2D.whiteTexture);
                     GUI.Label(new Rect(point.x + 8f, y - 12f, 390f, 30f), marker.text);
                 }
+            DrawFrame();
             GUI.color = previous;
+        }
+
+        /// <summary>Bottom-right panel: the frame vision got and its boxes (orange: matches the description).</summary>
+        private void DrawFrame()
+        {
+            if (frame == null || frameDrone == null) return;
+            float width = frame.width * FrameScale, height = frame.height * FrameScale;
+            var panel = new Rect(Screen.width - width - 12f, Screen.height - height - 12f, width, height);
+            GUI.color = Color.white;
+            GUI.DrawTexture(panel, frame, ScaleMode.StretchToFill, false);
+            GUI.Label(new Rect(panel.x + 8f, panel.y + 4f, width - 16f, 24f), $"{frameDrone} camera: what vision sees");
+            foreach (var detection in frameDetections)
+            {
+                GUI.color = detection.match_score >= MatchThreshold ? new Color(1f, 0.55f, 0f) : Color.white;
+                var box = Rect.MinMaxRect(panel.x + detection.bbox[0] * FrameScale, panel.y + detection.bbox[1] * FrameScale,
+                    panel.x + detection.bbox[2] * FrameScale, panel.y + detection.bbox[3] * FrameScale);
+                GUI.DrawTexture(new Rect(box.x, box.y, box.width, 2f), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(box.x, box.yMax - 2f, box.width, 2f), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(box.x, box.y, 2f, box.height), Texture2D.whiteTexture);
+                GUI.DrawTexture(new Rect(box.xMax - 2f, box.y, 2f, box.height), Texture2D.whiteTexture);
+                float labelY = box.y - 22f < panel.y ? box.yMax + 2f : box.y - 22f;
+                GUI.Label(new Rect(box.x, labelY, 260f, 22f), $"person {detection.confidence:F2} | match {detection.match_score:F2}");
+            }
         }
     }
 }

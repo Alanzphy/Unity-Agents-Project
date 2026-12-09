@@ -18,12 +18,15 @@ from agents.domain import (
     Vec3,
     Zone,
 )
+from agents.params import LOST_SECONDS
 
 CONTROL_ID = "control"
 """Sender/receiver id of CentralControl in messages."""
 
 _MAX_EXACT_ASSIGNMENT = 8
 """Up to this many drones the optimal assignment is found by brute force (8! = 40320)."""
+
+_ENDED = (MissionStatus.FOUND, MissionStatus.NOT_FOUND, MissionStatus.TIMEOUT)
 
 _DIRECTION_PATTERN = re.compile(r"\b(north|south|east|west)", re.IGNORECASE)
 
@@ -128,7 +131,18 @@ class CentralControl(ap.Agent):
         self.status = MissionStatus.SEARCHING
         self.outbox: list[Message] = []
         self.inbox: list[Message] = []
-        self.finished: set[str] = set()  # MAVs that finished their path
+        self.ended = False  # mission_end already sent
+        self._reset()
+
+    def _reset(self) -> None:
+        self.finished: set[str] = set()  # MAVs that finished their current path
+        self.lost: set[str] = set()  # MAVs that stopped reporting
+        self.tasks: dict[str, Zone] = {}  # what each MAV is covering now (own zone or a leftover)
+        self.parents: dict[str, tuple[Zone, float]] = {}  # leftover id -> (zone, its coverage then)
+        self.pending: list[tuple[Zone, Bounds]] = []  # leftovers waiting for a free MAV
+        self.positions: dict[str, Vec3] = {}
+        self.last_report: dict[str, float] = {}
+        self.started_at: float | None = None
 
     def partition_area(self, n: int) -> list[Bounds]:
         if self.mission is None:
@@ -146,9 +160,12 @@ class CentralControl(ap.Agent):
         self.mission = mission
         self.status = MissionStatus.SEARCHING
         self.findings = []
-        self.finished = set()
+        self.ended = False
+        self._reset()
         bounds = self.partition_area(len(mission.drone_ids))
         self.zones = assign_zones(bounds, mission.drone_ids, mission.drone_positions)
+        self.tasks = {z.drone_id: z for z in self.zones}
+        self.positions = dict(zip(mission.drone_ids, mission.drone_positions, strict=True))
         self.outbox = [
             Message("inform", CONTROL_ID, z.drone_id, {"action": "assign_zone", "zone": z})
             for z in self.zones
@@ -165,29 +182,114 @@ class CentralControl(ap.Agent):
         return sum(w * z.coverage for w, z in zip(weights, self.zones, strict=True)) / total
 
     def step(self, sim_time: float) -> None:
-        """Read MAV status reports and update the mission status."""
-        zones = {z.drone_id: z for z in self.zones}
+        """Read MAV reports, reassign leftover areas and update the mission status."""
+        if self.started_at is None:
+            self.started_at = sim_time
         for msg in self.inbox:
-            if msg.content.get("action") == "status" and msg.sender in zones:
-                zones[msg.sender].coverage = msg.content["coverage"]
-                if msg.content.get("done"):
-                    self.finished.add(msg.sender)
+            action = msg.content.get("action")
+            if action == "status" and msg.sender in self.tasks:
+                self._status(msg.sender, msg.content, sim_time)
+            elif action == "confirmation_open" and self.status == MissionStatus.SEARCHING:
+                self.status = MissionStatus.CONFIRMING
+            elif action == "confirmation_closed":
+                self._confirmation_closed(msg.content)
         self.inbox = []
-        if self.mission is not None and self.status == MissionStatus.SEARCHING:
+        if self.mission is not None and self.status not in _ENDED:
+            self._find_lost(sim_time)
+            self._reassign()
             if sim_time >= self.mission.time_limit:
                 self.status = MissionStatus.TIMEOUT
-            elif self.zones and all(
-                z.coverage >= 1.0 or z.drone_id in self.finished for z in self.zones
+            elif (
+                self.status == MissionStatus.SEARCHING
+                and self.zones
+                and (
+                    all(z.coverage >= 1.0 for z in self.zones)
+                    or all(d in self.finished or d in self.lost for d in self.tasks)
+                )
             ):
-                # every zone covered, or its MAV finished its path (some cells stayed blocked)
+                # every zone covered, or every MAV finished (or was lost) and no leftover area
+                # can be given to another MAV: what is left stayed blocked
                 self.status = MissionStatus.NOT_FOUND
-            if self.status != MissionStatus.SEARCHING:
-                self.outbox += [
-                    Message(
-                        "inform",
-                        CONTROL_ID,
-                        z.drone_id,
-                        {"action": "mission_end", "status": str(self.status)},
-                    )
-                    for z in self.zones
-                ]
+        if self.status in _ENDED and not self.ended:
+            self.ended = True
+            if hasattr(self.model, "emit"):
+                self.model.emit({"type": "mission_end"})  # only SwarmModel has events
+            self.outbox += [
+                Message(
+                    "inform",
+                    CONTROL_ID,
+                    z.drone_id,
+                    {"action": "mission_end", "status": str(self.status)},
+                )
+                for z in self.zones
+            ]
+
+    def _confirmation_closed(self, content: dict) -> None:
+        """A detector closed its confirmation (protocol P3): found, or back to searching."""
+        result, votes = content["result"], content.get("votes", [])
+        if result == "confirmed":
+            self.findings.append(Finding(content["position"], votes, self.model.tick))
+            if self.status not in _ENDED:
+                self.status = MissionStatus.FOUND
+            return
+        if result == "false_positive":
+            self.findings.append(
+                Finding(content["position"], votes, self.model.tick, "false_positive")
+            )
+        if self.status == MissionStatus.CONFIRMING:
+            self.status = MissionStatus.SEARCHING
+
+    # --- zone reassignment (#45) ----------------------------------------------------------------
+
+    def _status(self, drone_id: str, content: dict, sim_time: float) -> None:
+        self.last_report[drone_id] = sim_time
+        self.lost.discard(drone_id)
+        if content.get("position") is not None:
+            self.positions[drone_id] = content["position"]
+        task = self.tasks[drone_id]
+        task.coverage = content["coverage"]
+        if task.id in self.parents:  # a leftover: estimate the gain on its zone
+            zone, before = self.parents[task.id]
+            zone.coverage = max(zone.coverage, before + (1.0 - before) * task.coverage)
+        if content.get("done") and drone_id not in self.finished:
+            self.finished.add(drone_id)
+            uncovered = content.get("uncovered")
+            if task.coverage < 1.0 and uncovered is not None and task.id not in self.parents:
+                self.pending.append((task, uncovered))  # a leftover is not handed on again
+
+    def _find_lost(self, sim_time: float) -> None:
+        """A MAV that has not reported for LOST_SECONDS: its uncovered area goes to another."""
+        for drone_id, task in self.tasks.items():
+            if drone_id in self.finished or drone_id in self.lost:
+                continue
+            last = self.last_report.get(drone_id, self.started_at or 0.0)
+            if sim_time - last <= LOST_SECONDS:
+                continue
+            self.lost.add(drone_id)
+            if task.id in self.parents:
+                self.pending.append((self.parents[task.id][0], task.bounds))
+            elif task.coverage < 1.0:
+                self.pending.append((task, task.bounds))
+
+    def _reassign(self) -> None:
+        """Give each leftover to the nearest free MAV other than the zone's own."""
+        still: list[tuple[Zone, Bounds]] = []
+        for zone, bounds in self.pending:
+            free = [
+                d
+                for d in self.tasks
+                if d in self.finished and d not in self.lost and d != zone.drone_id
+            ]
+            if not free:
+                still.append((zone, bounds))
+                continue
+            center = bounds.center
+            helper = min(free, key=lambda d: (_horizontal_distance(self.positions[d], center), d))
+            leftover = Zone(f"{zone.id}-left-{len(self.parents) + 1}", helper, bounds)
+            self.parents[leftover.id] = (zone, zone.coverage)
+            self.tasks[helper] = leftover
+            self.finished.discard(helper)
+            self.outbox.append(
+                Message("inform", CONTROL_ID, helper, {"action": "assign_zone", "zone": leftover})
+            )
+        self.pending = still
