@@ -52,7 +52,16 @@ def test_assign_zone_message_starts_patrol() -> None:
     assert mav.state == MAVState.PATROLLING
     cmd = mav.next_command()
     assert cmd.type == "goto" and cmd.target == mav.waypoints[0]
-    assert mav.outbox[-1].content == {"action": "status", "coverage": 0.0, "done": False}
+    assert mav.outbox == []  # not in a /step yet: no status report
+
+
+def test_mav_in_step_reports_status() -> None:
+    mav = _mav_with_zone()
+    mav.update_from_unity(mav.position, Vec3(0, 0, 0), 1.0, False)
+    mav.step()
+    status = mav.outbox[-1].content
+    assert status["action"] == "status" and status["coverage"] == 0.0 and not status["done"]
+    assert status["position"] == mav.position and status["uncovered"] is None
 
 
 def test_mav_without_zone_hovers() -> None:
