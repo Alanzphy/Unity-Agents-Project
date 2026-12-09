@@ -1,23 +1,59 @@
-"""MAV agent: lawnmower patrol of its zone and coverage (docs/agents.md, issue #23)."""
+"""MAV agent: patrol, coverage and detection confirmation (docs/agents.md, protocol P3)."""
 
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass, field
 
 import agentpy as ap
 import numpy as np
 
 from agents.central_control import CONTROL_ID
-from agents.domain import Bounds, Command, Detection, MAVState, Message, Vec3, Zone
+from agents.domain import Bounds, Command, Detection, MAVState, Message, Vec3, Vote, Zone
 from agents.params import (
     ARRIVAL_RADIUS,
     COVERAGE_CELL,
     PATROL_ALTITUDE,
     PATROL_SPEED,
+    QUORUM,
     STUCK_DISTANCE,
     STUCK_SECONDS,
     SWEEP_SPACING,
+    T_LOW,
+    VERIFY_SPEED,
+    VERIFY_TIMEOUT,
+    VIEW_DISTANCE_FACTOR,
+    VOTE_RADIUS,
 )
+
+VOTE_MARGIN = 1.0
+"""Extra seconds the detector waits for the vote after the verifier's own timeout."""
+
+
+def horizontal_distance(a: Vec3, b: Vec3) -> float:
+    return math.hypot(a.x - b.x, a.z - b.z)
+
+
+@dataclass
+class Confirmation:
+    """Detector side of an open confirmation (protocol P3)."""
+
+    position: Vec3
+    match_score: float
+    deadline: float
+    answers: dict[str, float | None] = field(default_factory=dict)  # peer -> eta, None = refuse
+    verifier: str | None = None
+
+
+@dataclass
+class Verification:
+    """Verifier side: fly to the viewpoint, then slowly toward the position, then vote."""
+
+    detector: str
+    position: Vec3
+    viewpoint: Vec3
+    inspecting: bool = False
+    deadline: float = math.inf
 
 
 def plan_lawnmower(
@@ -50,7 +86,7 @@ def plan_lawnmower(
 
 
 class MAV(ap.Agent):
-    """One drone. Hybrid agent; for now only the patrol part."""
+    """One drone. Hybrid agent: patrols its zone and confirms detections with its peers."""
 
     def setup(self, drone_id: str) -> None:
         self.drone_id = drone_id
@@ -75,6 +111,12 @@ class MAV(ap.Agent):
         self.detections: list[Detection] = []  # from this MAV's VisionNode, current tick only
         self.inbox: list[Message] = []
         self.outbox: list[Message] = []
+        self.peers: list[str] = []  # ids of the other MAVs (set by the model)
+        self.mission_over = False
+        self.open_position: Vec3 | None = None  # confirmation open in the swarm (own or a peer's)
+        self.false_positives: list[Vec3] = []
+        self.confirmation: Confirmation | None = None  # this MAV is the detector
+        self.verification: Verification | None = None  # this MAV is the verifier
 
     # --- perception ---------------------------------------------------------------------------
 
@@ -120,6 +162,19 @@ class MAV(ap.Agent):
             self.assign_zone(msg.content["zone"])
         elif action == "mission_end":
             self.state = MAVState.IDLE
+            self.mission_over = True
+            self.confirmation = self.verification = None
+        elif action == "verify":
+            self._handle_verify(msg)
+        elif action == "vote":
+            self._handle_vote(msg)
+        elif action == "confirmation_closed":
+            position = msg.content["position"]
+            self.open_position = None
+            if msg.content["result"] == "false_positive":
+                self.false_positives.append(position)
+            if self.verification is not None and self.verification.position == position:
+                self._resume()  # the detector gave up waiting for this vote
 
     def read_inbox(self) -> None:
         for msg in self.inbox:
@@ -133,7 +188,10 @@ class MAV(ap.Agent):
         if self.zone is None:
             return
         self._mark_visited()
-        if self.state == MAVState.PATROLLING:
+        self._check_confirmation()
+        if self.state == MAVState.VERIFYING:
+            self._verify()
+        elif self.state == MAVState.PATROLLING:
             target = self.waypoints[self.waypoint_index]
             if self.position.distance_to(target) <= ARRIVAL_RADIUS:
                 self._advance()
@@ -159,6 +217,175 @@ class MAV(ap.Agent):
             # path finished; coverage < 1 means some waypoints stayed blocked
             self.path_done = True
             self.state = MAVState.IDLE
+
+    # --- consensus (protocol P3) ----------------------------------------------------------------
+
+    def _send(self, performative: str, receiver: str, content: dict) -> None:
+        self.outbox.append(Message(performative, self.drone_id, receiver, content))
+
+    def _best_match(self, near: Vec3 | None = None) -> Detection | None:
+        """Best own detection with match_score >= T_LOW (near a position, if given)."""
+        candidates = [
+            d
+            for d in self.detections
+            if d.match_score >= T_LOW
+            and (near is None or horizontal_distance(d.world_position, near) <= VOTE_RADIUS)
+        ]
+        return max(candidates, key=lambda d: d.match_score, default=None)
+
+    def _is_free(self) -> bool:
+        climbing = (
+            self.state == MAVState.PATROLLING and self.climb_first and self.waypoint_index == 0
+        )
+        return (
+            not self.mission_over
+            and self.zone is not None
+            and self.confirmation is None
+            and self.verification is None
+            and not climbing
+        )
+
+    def _check_confirmation(self) -> None:
+        """Start a confirmation for a new detection; give up on one whose vote is late."""
+        c = self.confirmation
+        if c is not None:
+            if self.sim_time >= c.deadline:
+                self._close("false_positive")
+            return
+        if not self._is_free() or self.open_position is not None:
+            return  # one confirmation open at a time
+        best = self._best_match()
+        if best is None or any(
+            horizontal_distance(best.world_position, p) <= VOTE_RADIUS for p in self.false_positives
+        ):
+            return
+        position = best.world_position
+        self.confirmation = Confirmation(position, best.match_score, self.sim_time + VERIFY_TIMEOUT)
+        self.open_position = position
+        self.model.emit(
+            {"type": "confirm_request", "from": self.drone_id, "position": position.to_list()}
+        )
+        self._send("inform", CONTROL_ID, {"action": "confirmation_open", "position": position})
+        if not self.peers:
+            self._close("no_verifier")
+        for peer in self.peers:
+            self._send("cfp", peer, {"action": "verify", "position": position})
+
+    def _handle_verify(self, msg: Message) -> None:
+        content = msg.content
+        if msg.performative == "cfp":
+            self.open_position = content["position"]
+            if self._is_free():
+                eta = self._eta(content["position"])
+                self._send("propose", msg.sender, {"action": "verify", "eta": eta})
+                self.model.emit({"type": "propose", "from": self.drone_id})
+            else:
+                self._send("refuse", msg.sender, {"action": "verify"})
+                self.model.emit({"type": "refuse", "from": self.drone_id})
+        elif msg.performative in ("propose", "refuse"):
+            c = self.confirmation
+            if c is None or c.verifier is not None:
+                return
+            c.answers[msg.sender] = content["eta"] if msg.performative == "propose" else None
+            if len(c.answers) < len(self.peers):
+                return
+            proposals = {peer: eta for peer, eta in c.answers.items() if eta is not None}
+            if not proposals:
+                self._close("no_verifier")  # nobody free: retried on the next detection
+                return
+            c.verifier = min(proposals, key=lambda peer: (proposals[peer], peer))
+            c.deadline = self.sim_time + proposals[c.verifier] + VERIFY_TIMEOUT + VOTE_MARGIN
+            for peer in proposals:
+                if peer == c.verifier:
+                    self._send(
+                        "accept-proposal", peer, {"action": "verify", "position": c.position}
+                    )
+                else:
+                    self._send("reject-proposal", peer, {"action": "verify"})
+        elif msg.performative == "accept-proposal" and self._is_free():
+            position = content["position"]
+            self.verification = Verification(msg.sender, position, self._viewpoint(position))
+            self.state = MAVState.VERIFYING
+
+    def _viewpoint(self, target: Vec3) -> Vec3:
+        """Patrol-altitude point VIEW_DISTANCE_FACTOR * height before the target, on our side."""
+        dx, dz = target.x - self.position.x, target.z - self.position.z
+        dist = math.hypot(dx, dz)
+        ux, uz = (dx / dist, dz / dist) if dist > 1e-6 else (1.0, 0.0)
+        back = VIEW_DISTANCE_FACTOR * max(0.0, self.altitude - target.y)
+        return Vec3(target.x - ux * back, self.altitude, target.z - uz * back)
+
+    def _eta(self, target: Vec3) -> float:
+        return self.position.distance_to(self._viewpoint(target)) / PATROL_SPEED
+
+    def _verify(self) -> None:
+        v = self.verification
+        assert v is not None
+        seen = self._best_match(near=v.position)
+        if seen is not None:
+            self._vote(True, seen.match_score)
+            return
+        if not v.inspecting and self.position.distance_to(v.viewpoint) <= ARRIVAL_RADIUS:
+            v.inspecting = True
+            v.deadline = self.sim_time + VERIFY_TIMEOUT
+        if v.inspecting and self.sim_time >= v.deadline:
+            self._vote(False, 0.0)
+
+    def _vote(self, yes: bool, confidence: float) -> None:
+        v = self.verification
+        assert v is not None
+        self._send("inform", v.detector, {"action": "vote", "yes": yes, "confidence": confidence})
+        self.model.emit(
+            {"type": "vote", "from": self.drone_id, "yes": yes, "confidence": confidence}
+        )
+        self._resume()
+
+    def _resume(self) -> None:
+        """Back to the zone after a verification (or idle if the path was already done)."""
+        self.verification = None
+        self.state = MAVState.IDLE if self.path_done or self.mission_over else MAVState.PATROLLING
+        self._anchor, self._still_seconds = None, 0.0
+
+    def _handle_vote(self, msg: Message) -> None:
+        c = self.confirmation
+        if c is None or msg.sender != c.verifier:
+            return
+        tick = self.model.tick
+        votes = [
+            Vote(self.drone_id, True, c.match_score, tick),  # the detection counts as a yes
+            Vote(msg.sender, msg.content["yes"], msg.content["confidence"], tick),
+        ]
+        confirmed = sum(v.yes for v in votes) >= QUORUM
+        self._close("confirmed" if confirmed else "false_positive", votes)
+
+    def _close(self, result: str, votes: list[Vote] | None = None) -> None:
+        """End the own confirmation: confirmed, false_positive or no_verifier."""
+        c = self.confirmation
+        assert c is not None
+        votes = votes or []
+        if result == "confirmed":
+            self.model.emit(
+                {
+                    "type": "target_confirmed",
+                    "position": c.position.to_list(),
+                    "votes": sum(v.yes for v in votes),
+                }
+            )
+        elif result == "false_positive":
+            self.false_positives.append(c.position)
+            self.model.emit({"type": "false_positive", "position": c.position.to_list()})
+        content = {
+            "action": "confirmation_closed",
+            "position": c.position,
+            "result": result,
+            "votes": votes,
+        }
+        for receiver in [*self.peers, CONTROL_ID]:
+            self._send("inform", receiver, content)
+        self.confirmation = None
+        self.open_position = None
+
+    # --- helpers -------------------------------------------------------------------------------
 
     def _update_stuck(self) -> bool:
         """True after STUCK_SECONDS of sim time without moving STUCK_DISTANCE.
@@ -194,4 +421,10 @@ class MAV(ap.Agent):
         if self.state == MAVState.PATROLLING:
             target = self.waypoints[self.waypoint_index]
             return Command(self.drone_id, "goto", target, PATROL_SPEED)
+        if self.state == MAVState.VERIFYING and self.verification is not None:
+            v = self.verification
+            if not v.inspecting:
+                return Command(self.drone_id, "goto", v.viewpoint, PATROL_SPEED)
+            over = Vec3(v.position.x, self.altitude, v.position.z)
+            return Command(self.drone_id, "goto", over, VERIFY_SPEED)
         return Command(self.drone_id, "hover")

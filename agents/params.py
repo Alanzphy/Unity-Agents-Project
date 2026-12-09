@@ -1,7 +1,7 @@
 """Tunable parameters of the swarm (initial values from docs/protocol.md)."""
 
 T_LOW = 0.5
-"""Minimum detection confidence to start a confirmation."""
+"""Minimum match_score to start a confirmation or to vote yes."""
 
 T_HIGH = 0.9
 """High confidence: report a candidate to CentralControl early."""
@@ -10,7 +10,8 @@ QUORUM = 2
 """Yes votes needed to confirm a finding (detector included)."""
 
 VERIFY_TIMEOUT = 10.0
-"""Seconds to wait for a vote before marking a false positive."""
+"""Seconds the verifier inspects from its viewpoint before it votes no. The detector waits the
+verifier's eta plus this (plus one second of margin) before marking a false positive."""
 
 SAFE_RADIUS = 3.0
 """Minimum separation between MAVs, in meters."""
@@ -39,3 +40,15 @@ retried once at the end of the path."""
 
 STUCK_DISTANCE = 0.2
 """Distance (m) a drone must move from where it last moved to count as moving."""
+
+VOTE_RADIUS = 5.0
+"""Horizontal distance (m, XZ) within which two detections are the same person. Measured
+world_position error in the forest is 0.1-3.4 m. Also used to ignore detections near an open
+confirmation or a known false positive."""
+
+VIEW_DISTANCE_FACTOR = 0.85
+"""The verifier looks from 0.85 * (altitude - person y) meters before the person: the camera is
+tilted 50 deg down with a 40 deg vertical FOV, so it cannot see straight down."""
+
+VERIFY_SPEED = 1.5
+"""Speed (m/s) of the verifier while it flies from the viewpoint toward the person."""
