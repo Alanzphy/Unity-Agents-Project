@@ -52,3 +52,15 @@ tilted 50 deg down with a 40 deg vertical FOV, so it cannot see straight down.""
 
 VERIFY_SPEED = 1.5
 """Speed (m/s) of the verifier while it flies from the viewpoint toward the person."""
+
+SEPARATION_RANGE = 8.0
+"""Horizontal distance (m) at which a MAV starts separating from a neighbor (protocol P4): more
+than SAFE_RADIUS plus what two drones close in one 0.5 s tick at PATROL_SPEED (4 m)."""
+
+SEPARATION_ALTITUDE_STEP = 3.5
+"""Altitude (m) between separation layers. More than SAFE_RADIUS, so two MAVs in different
+layers can pass over each other. Layers go up from the patrol altitude, or down when the
+mission area's top does not leave room."""
+
+LOST_SECONDS = 5.0
+"""Sim seconds without a status report before CentralControl gives a MAV's area to another."""

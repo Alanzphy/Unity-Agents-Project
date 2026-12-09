@@ -16,6 +16,9 @@ from agents.params import (
     PATROL_ALTITUDE,
     PATROL_SPEED,
     QUORUM,
+    SAFE_RADIUS,
+    SEPARATION_ALTITUDE_STEP,
+    SEPARATION_RANGE,
     STUCK_DISTANCE,
     STUCK_SECONDS,
     SWEEP_SPACING,
@@ -117,6 +120,10 @@ class MAV(ap.Agent):
         self.false_positives: list[Vec3] = []
         self.confirmation: Confirmation | None = None  # this MAV is the detector
         self.verification: Verification | None = None  # this MAV is the verifier
+        self.neighbors: dict[str, Vec3] = {}  # last position each peer sent (protocol P4)
+        self.neighbors_moving: dict[str, bool] = {}  # whether that peer is flying somewhere
+        self.neighbors_time: dict[str, float] = {}  # sim time of that position
+        self.altitude_offset = 0.0  # separation layer of the last goto command
 
     # --- perception ---------------------------------------------------------------------------
 
@@ -164,6 +171,10 @@ class MAV(ap.Agent):
             self.state = MAVState.IDLE
             self.mission_over = True
             self.confirmation = self.verification = None
+        elif action == "position":
+            self.neighbors[msg.sender] = msg.content["position"]
+            self.neighbors_moving[msg.sender] = msg.content.get("moving", True)
+            self.neighbors_time[msg.sender] = self.sim_time
         elif action == "verify":
             self._handle_verify(msg)
         elif action == "vote":
@@ -186,7 +197,11 @@ class MAV(ap.Agent):
     def step(self) -> None:
         self.read_inbox()
         stuck = self._update_stuck()
-        self.updated = False
+        reported, self.updated = self.updated, False
+        if reported:
+            for peer in self.peers:  # neighbors need it this tick to keep their distance
+                position = {"action": "position", "position": self.position, "moving": self.moving}
+                self._send("inform", peer, position)
         if self.zone is None:
             return
         self._mark_visited()
@@ -195,7 +210,7 @@ class MAV(ap.Agent):
             self._verify()
         elif self.state == MAVState.PATROLLING:
             target = self.waypoints[self.waypoint_index]
-            if self.position.distance_to(target) <= ARRIVAL_RADIUS:
+            if self._arrived(target):
                 self._advance()
             elif stuck and not (self.climb_first and self.waypoint_index == 0):
                 # never skip the vertical climb; retry any other waypoint once, at the end
@@ -203,13 +218,32 @@ class MAV(ap.Agent):
                     self.retried.add(target)
                     self.waypoints.append(target)
                 self._advance()
-        self.outbox.append(
-            Message(
-                "inform",
-                self.drone_id,
-                CONTROL_ID,
-                {"action": "status", "coverage": self.coverage, "done": self.path_done},
-            )
+        if reported:  # a MAV missing from /step stops reporting (CentralControl notices)
+            status = {
+                "action": "status",
+                "coverage": self.coverage,
+                "done": self.path_done,
+                "position": self.position,
+                "uncovered": self.uncovered_bounds() if self.path_done else None,
+            }
+            self._send("inform", CONTROL_ID, status)
+
+    @property
+    def moving(self) -> bool:
+        """Flying somewhere (patrol or verification), as opposed to hovering."""
+        return not self.mission_over and self.state in (MAVState.PATROLLING, MAVState.VERIFYING)
+
+    def uncovered_bounds(self) -> Bounds | None:
+        """Smallest box around the zone cells not visited yet (None when fully covered)."""
+        if self.zone is None or not self.visited.size or self.visited.all():
+            return None
+        rows, cols = np.nonzero(~self.visited)
+        b = self.zone.bounds
+        n_rows, n_cols = self.visited.shape
+        cell_x, cell_z = b.size.x / n_cols, b.size.z / n_rows
+        return Bounds(
+            Vec3(b.min.x + cols.min() * cell_x, b.min.y, b.min.z + rows.min() * cell_z),
+            Vec3(b.min.x + (cols.max() + 1) * cell_x, b.max.y, b.min.z + (rows.max() + 1) * cell_z),
         )
 
     def _advance(self) -> None:
@@ -327,7 +361,7 @@ class MAV(ap.Agent):
         if seen is not None:
             self._vote(True, seen.match_score)
             return
-        if not v.inspecting and self.position.distance_to(v.viewpoint) <= ARRIVAL_RADIUS:
+        if not v.inspecting and self._arrived(v.viewpoint):
             v.inspecting = True
             v.deadline = self.sim_time + VERIFY_TIMEOUT
         if v.inspecting and self.sim_time >= v.deadline:
@@ -408,7 +442,9 @@ class MAV(ap.Agent):
 
     def _mark_visited(self) -> None:
         """Mark cells within half a lane spacing of the drone (only while at patrol altitude)."""
-        if self.zone is None or abs(self.position.y - self.altitude) > ARRIVAL_RADIUS:
+        # a separation layer (protocol P4) still counts as patrol altitude
+        tolerance = ARRIVAL_RADIUS + SEPARATION_ALTITUDE_STEP * len(self.peers)
+        if self.zone is None or abs(self.position.y - self.altitude) > tolerance:
             return
         b, r = self.zone.bounds, SWEEP_SPACING / 2
         rows, cols = self.visited.shape
@@ -421,13 +457,70 @@ class MAV(ap.Agent):
     # --- actions ------------------------------------------------------------------------------
 
     def next_command(self) -> Command:
+        """Runs after this tick's messages were read, so neighbor positions are current."""
+        target, speed = None, PATROL_SPEED
         if self.state == MAVState.PATROLLING:
             target = self.waypoints[self.waypoint_index]
-            return Command(self.drone_id, "goto", target, PATROL_SPEED)
-        if self.state == MAVState.VERIFYING and self.verification is not None:
+        elif self.state == MAVState.VERIFYING and self.verification is not None:
             v = self.verification
-            if not v.inspecting:
-                return Command(self.drone_id, "goto", v.viewpoint, PATROL_SPEED)
-            over = Vec3(v.position.x, self.altitude, v.position.z)
-            return Command(self.drone_id, "goto", over, VERIFY_SPEED)
-        return Command(self.drone_id, "hover")
+            target = v.viewpoint
+            if v.inspecting:
+                target, speed = Vec3(v.position.x, self.altitude, v.position.z), VERIFY_SPEED
+        if target is None:
+            self.altitude_offset = 0.0
+            return Command(self.drone_id, "hover")
+        return Command(self.drone_id, "goto", self.avoid_neighbors(target), speed)
+
+    def avoid_neighbors(self, target: Vec3) -> Vec3:
+        """Protocol P4: symmetric separation rule, the same on every MAV (no negotiation).
+
+        Neighbors within SEPARATION_RANGE (horizontal) split into altitude layers by id (lowest id
+        keeps its altitude, hovering MAVs go first). Until every close neighbor is SAFE_RADIUS
+        above or below, the MAV only changes altitude; closer than SAFE_RADIUS to a neighbor it
+        also moves away horizontally.
+        """
+        p = self.position
+        close = {
+            peer: q
+            for peer, q in self.neighbors.items()
+            if horizontal_distance(p, q) < SEPARATION_RANGE
+            # a peer missing from /step stops sending its position: forget it after one tick
+            and self.neighbors_time.get(peer, -math.inf) >= self.sim_time
+        }
+        if not close:
+            self.altitude_offset = 0.0
+            return target
+        # hovering neighbors keep their place (layer 0 first), moving ones go around them
+        order = sorted(
+            [self.drone_id, *close],
+            key=lambda d: (
+                self.moving if d == self.drone_id else self.neighbors_moving.get(d, True),
+                d,
+            ),
+        )
+        layer = order.index(self.drone_id)
+        offset = layer * SEPARATION_ALTITUDE_STEP
+        top = self.zone.bounds.max.y if self.zone is not None else math.inf
+        if target.y + offset > top:
+            offset = -offset  # no room above: layers go down
+        self.altitude_offset = offset
+        y = target.y + offset
+        # until every close neighbor is SAFE_RADIUS above or below, only climb or descend
+        layered = all(abs(q.y - p.y) >= SAFE_RADIUS for q in close.values())
+        x, z = (target.x, target.z) if layered else (p.x, p.z)
+        for peer, q in close.items():
+            if p.distance_to(q) >= SAFE_RADIUS:
+                continue
+            ax, az = p.x - q.x, p.z - q.z
+            dist = math.hypot(ax, az)
+            if dist < 1e-6:  # right above or below: opposite directions by id
+                ax, az, dist = (1.0 if self.drone_id < peer else -1.0), 0.0, 1.0
+            x, z = p.x + ax / dist * SAFE_RADIUS, p.z + az / dist * SAFE_RADIUS
+        return Vec3(x, y, z)
+
+    def _arrived(self, target: Vec3) -> bool:
+        """At the target, allowing for the separation layer the MAV was sent to."""
+        shifted = Vec3(target.x, target.y + self.altitude_offset, target.z)
+        return min(self.position.distance_to(target), self.position.distance_to(shifted)) <= (
+            ARRIVAL_RADIUS
+        )
