@@ -6,7 +6,7 @@ Python and Unity is in [setup.md](setup.md). Send both results to Alan.
 | Job | For | Can start when |
 |---|---|---|
 | A. Benchmark | Slides 8 and 11 (numbers) | #46 (OpenVINO export) is on `main` |
-| B. Backup video | Slide 9 (shown if the live demo fails) | #34 (consensus) is on `main` |
+| B. Backup video | Slide 9 (shown if the live demo fails) | Now (#34 is on `main`) |
 
 ## A. Benchmark (about 15 min)
 
@@ -39,7 +39,7 @@ PyTorch on the CPU, and the OpenVINO FP16 and INT8 models on the CPU and on the 
 7. Zip the folder it prints at the end (`runs/benchmark/<pc>-<date>/`: `results.md`,
    `results.json`, `latency.png`) and send it to Alan.
 
-## B. Backup video (45-60 s)
+## B. Backup video (30-45 s)
 
 The same run as the live demo, recorded once in case the live one fails.
 
@@ -56,10 +56,11 @@ The same run as the live demo, recorded once in case the live one fails.
 
    | Seconds | On screen |
    |---|---|
-   | 0-5 | The forest and the four people |
-   | 5-15 | The three drones climb and split the zones |
-   | 15-35 | Patrol; bottom-right panel with an orange box on the target |
-   | 35-50 | A drone asks to verify, another comes, they vote; HUD status `found` |
+   | 0-3 | The forest and the four people (the first tick loads YOLO) |
+   | 3-8 | The three drones climb and split the zones; bottom-right panel with an orange box on the target |
+   | about 8 | A drone asks to verify (`confirm_request`), the others propose |
+   | 8-17 | The verifier flies over the person and votes; HUD status `found` |
+   | after | The drones hover; wait 3 s before you switch to the terminal |
 
 5. When the HUD says `found`, switch to a terminal and run (stay recording):
 
@@ -67,7 +68,7 @@ The same run as the live demo, recorded once in case the live one fails.
    .venv\Scripts\python evaluate.py runs\m-001.jsonl
    ```
 
-6. Stop recording. Cut it to 45-60 s (Clipchamp or any editor), export MP4 1080p, send it to Alan.
+6. Stop recording. Cut it to 30-45 s (Clipchamp or any editor), export MP4 1080p, send it to Alan.
 
 If the run ends `not_found` or something looks wrong, restart the server (so the mission is
 `m-001` again), stop Play and record again.

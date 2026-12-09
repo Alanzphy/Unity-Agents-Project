@@ -1,7 +1,7 @@
 # Run the demo
 
-> Status: **Current** (`main`, 2026-12-08). Until the consensus lands (#34) a mission ends
-> `not_found` even though the drones see and match the target; with #34 it ends `found`.
+> Status: **Current** (`main`, 2026-12-09). A mission ends `found` once two drones agree on the
+> target (consensus, `protocol.md` P3).
 
 Three drones search a night forest for "a person with an orange jacket". Unity renders the world
 and the drone cameras; Python (`server.py`) runs the swarm agents (AgentPy) and person detection
@@ -52,8 +52,8 @@ It listens on `http://127.0.0.1:8000`. Leave it running.
 |---|---|
 | 0 s | Unity sends `POST /mission`; the server splits the forest into 3 zones. The first tick takes about 2.5 s (YOLO loads); the drones wait in place |
 | 0-6 s | Each drone climbs straight up to the patrol altitude (y 37, above the canopy) |
-| 6-30 s | Each drone sweeps its zone in lanes 10 m apart. Their cameras detect the people under the forest spotlights; the target gets `match_score` about 1.0, the distractors 0 |
-| about 30 s | All zones covered: the mission ends and the drones hover (`not_found` until #34; with #34 a drone asks another to verify, they vote and the mission ends `found`) |
+| 6-17 s | Each drone sweeps its zone in lanes 10 m apart. Their cameras detect the people under the forest spotlights; the target gets `match_score` about 1.0, the distractors 0 |
+| about 7-17 s | A drone that matches the target asks another to verify (`confirm_request`, 7.5 s in the run below); the verifier flies to a viewpoint, votes yes and the target is confirmed (16.6 s); the mission ends `found` (17.1 s) and the drones keep hovering. Drones that pass close to each other separate in altitude layers 3.5 m apart, going down from the 37 m ceiling (smallest distance between drones in that run: 6.9 m) |
 
 Unity displays (Game view -> **Display** menu):
 
@@ -80,17 +80,17 @@ It compares the server's log with where Unity placed each person (`runs/m-001_tr
 Example on `main` today:
 
 ```
-status      not_found (no confirmed target)
-duration    44.7 s, 85 ticks
-coverage    100%  zone-1 100%  zone-2 100%  zone-3 100%
+status      found (SUCCESS)
+duration    41.6 s, 78 ticks
+coverage    46%  zone-1 56%  zone-2 60%  zone-3 33%
 collisions  0 ticks (max 0 at once)
-target      first matched at 3.4 s
-confirmed   none
+target      first matched at 3.9 s
+confirmed   person-1 at 16.6 s, 0.6 m off, 2 votes
 sightings (matched = match_score >= 0.5):
-  person-1  TARGET orange jacket       seen  15, matched  14, median error 0.92 m
-  person-2  blue jacket                seen   7, matched   0, median error 2.08 m
-  person-3  white jacket               seen   7, matched   0, median error 1.33 m
-  person-4  olive jacket               seen  16, matched   0, median error 1.75 m
+  person-1  TARGET orange jacket       seen  18, matched  13, median error 0.7 m
+  person-2  blue jacket                seen  48, matched   0, median error 1.18 m
+  person-3  white jacket               seen  56, matched   0, median error 0.34 m
+  person-4  olive jacket               seen 158, matched   0, median error 1.34 m
   none      no person (trees, drones)  seen   8, matched   0
 ```
 
