@@ -93,6 +93,34 @@ a forest mission (61 ticks) with Ultralytics + PyTorch on CPU (Apple M3):
 
 Unity sends a tick every 500 ms, so the server keeps up (0 ticks over 500 ms).
 
+### Forest benchmark: PyTorch vs OpenVINO FP16/INT8
+
+1. **Test set.** In Unity, open `BosqueNocturno_Colisiones` and run *MAV Swarm > Capture forest
+   test set* (about 1 min). It writes `runs/forest_testset/` (git-ignored): `test/` (60 drone-camera
+   frames, 640x480, YOLO labels) for the metrics and `calib/` (60 other poses) for INT8
+   calibration. Labels come from the scene, not by hand: each box is the visible part of a person
+   (the pixels that change when Unity hides that person), so canopy-hidden people are not labeled.
+   Poses are seeded, so every machine captures the same set.
+2. **Exports** (#46). INT8 needs `nncf` and calibrates on the forest frames:
+
+   ```bash
+   yolo export model=yolo11n.pt format=openvino half=True
+   yolo export model=yolo11n.pt format=openvino int8=True data=runs/forest_testset/forest_calib.yaml
+   ```
+
+3. **Run** (one command, about 5 min on a laptop):
+
+   ```bash
+   python -m vision.forest_benchmark --fp16 yolo11n_openvino_model --int8 yolo11n_int8_openvino_model
+   ```
+
+For PyTorch CPU and each OpenVINO model on the Intel CPU and integrated GPU it reports Precision,
+Recall and mAP@50 (`yolo val`), model-only latency (mean, p95, FPS), process CPU and peak RAM,
+and model size; plus full `POST /step` updates (3 drones) per model. It prints the table, applies
+the rule "INT8 only if it loses at most 2 points of mAP@50 against PyTorch, else FP16", and saves
+`results.json`, `results.md` and `latency.png` to `runs/benchmark/<host>-<time>/`. Missing models
+or devices are skipped and listed.
+
 ## Tests
 
 ```bash
